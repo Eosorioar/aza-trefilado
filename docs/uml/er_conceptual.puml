@@ -1,0 +1,45 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Modelo conceptual (entidades y relaciones)
+hide circle
+rectangle "ROL" as R
+rectangle "USUARIO" as U
+rectangle "RECETA\n(espesor, límites)" as RE
+rectangle "LOTE\n(día de producción)" as L
+rectangle "BATCH\n(corrida continua)" as B
+rectangle "INSPECCIÓN\n(barra / Trigger)" as I
+rectangle "ALARMA" as A
+rectangle "AUDITORÍA" as AU
+rectangle "CONFIG. ALARMA" as CA
+R "1" -- "N" U : tiene
+RE "0..1" -- "N" L : receta del día
+L "1" -- "N" B : contiene
+B "1" -- "N" I : agrupa
+I "1" -- "N" A : origina
+U "0..1" -- "N" A : reconoce
+U "0..1" -- "N" AU : genera
+U "0..1" -- "N" CA : actualiza
+note bottom of I : Dato NO estructurado:\nmetricas.json + imágenes\n(carpeta RESULTADOS)
+@enduml

@@ -1,0 +1,10 @@
+line-length = 140
+target-version = "py312"
+[lint]
+select = ["E", "F", "W", "B", "S", "C90"]
+ignore = ["E701", "E702", "B008"]
+[lint.mccabe]
+max-complexity = 10
+[lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S311", "E702", "B011"]
+"src/simulador.py" = ["S311"]

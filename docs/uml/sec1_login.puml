@@ -1,0 +1,54 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Secuencia 1 — Inicio de sesión con bloqueo y auditoría
+actor Usuario
+participant "Frontend\n(React)" as FE
+participant "API\n/auth/login" as API
+participant "Limitador\nde tasa" as RL
+database "MariaDB" as DB
+Usuario -> FE : usuario + contraseña
+FE -> API : POST /auth/login (form)
+API -> RL : check(IP)
+alt supera 10 intentos/min
+  RL --> API : 429 Retry-After
+  API --> FE : 429
+else permitido
+  API -> DB : SELECT usuario
+  alt cuenta bloqueada
+    API --> FE : 423 Cuenta bloqueada
+  else credenciales inválidas
+    API -> DB : intentos_fallidos++ ; log_auditoria(login_fallido)
+    opt intentos >= 5
+      API -> DB : bloqueado_hasta = ahora + 15 min
+    end
+    API --> FE : 401 mensaje genérico
+  else credenciales válidas
+    API -> DB : reiniciar contador ; log_auditoria(login_ok)
+    API --> FE : 200 JWT (30 min, claim tv)
+    FE -> FE : guardar en sessionStorage
+    FE --> Usuario : pantalla según rol
+  end
+end
+@enduml

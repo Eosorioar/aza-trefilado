@@ -1,0 +1,50 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Casos de uso — Módulo 3: Consulta y trazabilidad
+left to right direction
+actor "Supervisor" as SU
+actor "Gerencia" as GE
+actor "Administrador" as AD
+rectangle "Módulo Consulta y trazabilidad" {
+  usecase "UC-09 Consultar historial con filtros" as UC9
+  usecase "UC-10 Ver detalle de inspección" as UC10
+  usecase "UC-11 Ver trazabilidad Lote→Batch→Inspección" as UC11
+  usecase "UC-12 Asignar receta del día al lote" as UC12
+  usecase "Ver metricas.json (no estructurado)" as MJ
+  usecase "Ver imagen de evidencia" as EV
+}
+SU --> UC9
+SU --> UC11
+SU --> UC12
+GE --> UC9
+GE --> UC11
+AD --> UC9
+AD --> UC11
+AD --> UC12
+UC9 ..> UC10 : <<include>>
+UC10 ..> MJ : <<include>>
+UC10 ..> EV : <<extend>>
+UC11 ..> UC10 : <<extend>>
+@enduml

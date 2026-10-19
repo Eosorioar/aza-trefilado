@@ -1,0 +1,53 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Diagrama de despliegue
+node "Planta AZA (simulada)" {
+  artifact "RESULTADOS/<fecha>/Trigger_*\nmetricas.json + PNG" as ART
+  component "Simulador de captura\n(python -m src.simulador)" as SIM
+}
+node "Equipo de demostración\n(Windows 10/11 + Python 3.14 + Node 22)" {
+  node "Navegador\nChrome / Edge" as NAV {
+    component "SPA React" as SPA
+  }
+  node "Servidor de aplicación" as APP {
+    component "Vite dev server :5173" as VITE
+    component "Uvicorn + FastAPI :8000" as API
+  }
+  database "MariaDB 10.x :3306\naza_trefilado" as DB
+  node "Herramientas de calidad" as Q {
+    component "SonarQube 10.5 :9000" as SQ
+    component "Locust / Playwright / Vitest" as T
+  }
+}
+SIM --> ART : genera
+SIM --> API : HTTP POST /inspecciones\n(X-API-Key)
+SIM ..> DB : carga local (opcional)
+SPA --> VITE : HTTP
+SPA --> API : HTTPS/JSON + JWT
+API --> DB : SQL (PyMySQL)
+API --> ART : lee evidencia PNG
+SQ ..> API : análisis estático
+T ..> API : pruebas
+@enduml

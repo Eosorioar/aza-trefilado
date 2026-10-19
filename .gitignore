@@ -1,0 +1,40 @@
+# Secretos y entornos locales
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+node_modules/
+
+# Generados al ejecutar pruebas y análisis
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+coverage/
+test-results/
+e2e-report/
+playwright-report/
+dist/
+.scannerwork/
+sonar-reports/
+fiabilidad_sonar.csv
+
+# Datos simulados y bases locales
+backend/RESULTADOS/
+RESULTADOS/
+*.db
+*.sqlite3
+
+# Archivos pesados y de trabajo (los videos van en Drive)
+evidencia/videos/
+*.mp4
+*.mov
+*.rar
+*.zip
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/

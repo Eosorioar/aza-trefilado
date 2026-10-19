@@ -1,0 +1,45 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Actividad 2 — Atención de una alarma
+|Sistema|
+start
+:Detectar racha de rechazos;
+:Registrar alarma pendiente;
+:Mostrar banner en Monitor;
+|Operador / Supervisor|
+:Revisar alarma y ángulo;
+:Inspeccionar la máquina\n(acción fuera del sistema);
+:Reconocer con comentario;
+|Sistema|
+if (¿alarma ya reconocida?) then (sí)
+  :Responder 409;
+else (no)
+  :Guardar usuario, hora y comentario;
+  :Registrar en auditoría;
+endif
+:Quitar de pendientes;
+stop
+note right: El sistema NO interviene el proceso;\nsolo deja registro.
+@enduml

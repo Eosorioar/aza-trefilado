@@ -1,0 +1,460 @@
+================================================================================
+ AZA - SISTEMA WEB DE MONITOREO Y TRAZABILIDAD DEL TREFILADO  (VERSION 2)
+ GUIA DE DESPLIEGUE PASO A PASO
+ Proyecto Integrado (API_2) - INACAP - Cliente: Aceros AZA / Robotic Systems Chile
+================================================================================
+
+CONTENIDO
+  1. Que contiene el paquete
+  2. Requisitos previos
+  3. Preparar la carpeta del proyecto
+  4. Base de datos  (elegir UNA opcion: A = SQLite rapida | B = MariaDB + HeidiSQL)
+  5. Backend (API FastAPI)
+  6. Cargar datos simulados (simulador del Sistema de Captura)
+  7. Levantar el servidor del backend
+  8. Frontend (aplicacion web React)
+  9. Primer ingreso y verificacion
+ 10. Ejecutar las pruebas (para el video)
+ 11. Variables de configuracion (.env)
+ 12. Solucion de problemas
+ 13. Reiniciar desde cero
+ 14. Notas para un despliegue de produccion
+ 15. Equivalencias para Linux / macOS
+
+Todos los comandos de esta guia son para WINDOWS (simbolo del sistema "cmd" o
+PowerShell). La seccion 15 resume las diferencias para Linux/macOS.
+Los comandos van SIN comillas: copielos tal cual, una linea a la vez.
+
+
+--------------------------------------------------------------------------------
+ 1. QUE CONTIENE EL PAQUETE
+--------------------------------------------------------------------------------
+  backend\      API REST en Python (FastAPI + SQLAlchemy). 233 pruebas automaticas.
+  frontend\     Aplicacion web React + Vite (responsiva). 62 pruebas + 24 E2E.
+  sql\          Scripts SQL de MariaDB, separados (00 a 07).
+  loadtest\     Pruebas de carga/estres/volumen (Locust).
+  docs\         Diagramas UML, capturas, resultados y guias adicionales.
+  sonar-project.properties   Configuracion de SonarQube.
+
+Arquitectura en ejecucion (3 piezas):
+
+    Navegador  --->  Frontend (http://localhost:5173)  --->  API (http://localhost:8000)  --->  Base de datos
+                     React + Vite                           FastAPI / uvicorn                    SQLite o MariaDB
+
+
+--------------------------------------------------------------------------------
+ 2. REQUISITOS PREVIOS
+--------------------------------------------------------------------------------
+  Software            Version             Para que                          Verificar con
+  ------------------  ------------------  --------------------------------  ----------------------
+  Python              3.12, 3.13 o 3.14   Backend                           python --version
+  Node.js (con npm)   20 o superior       Frontend                          node --version
+                                                                            npm --version
+  MariaDB + HeidiSQL  MariaDB 10.x        Base de datos (solo Opcion B)     HeidiSQL > Sesion
+  Navegador           Chrome o Edge       Usar y probar la aplicacion       -
+  Java (opcional)     17 o superior       Solo para SonarQube               java -version
+
+  Notas:
+  - Al instalar Python marque la casilla "Add python.exe to PATH".
+  - Puertos que se usan: 8000 (API), 5173 (frontend), 3306 (MariaDB), 9000 (SonarQube).
+    Deben estar libres.
+  - Conexion a Internet: solo para la instalacion de dependencias (pip y npm).
+
+
+--------------------------------------------------------------------------------
+ 3. PREPARAR LA CARPETA DEL PROYECTO
+--------------------------------------------------------------------------------
+  1) Descomprima el .zip en una ruta SIN espacios ni tildes, por ejemplo:
+         C:\aza
+     Debe quedar:  C:\aza\backend , C:\aza\frontend , C:\aza\sql , ...
+  2) Abra un simbolo del sistema (Inicio > escribir "cmd" > Enter) y entre a la carpeta:
+         cd C:\aza
+
+
+--------------------------------------------------------------------------------
+ 4. BASE DE DATOS  (elija UNA opcion)
+--------------------------------------------------------------------------------
+
+ OPCION A - SQLite (la mas rapida; recomendada para una demostracion simple)
+ ---------------------------------------------------------------------------
+  No requiere instalar nada: la base es un archivo (backend\aza.db) que se crea
+  automaticamente. Salte a la seccion 5.
+
+ OPCION B - MariaDB + HeidiSQL (la del diseno de la solucion; recomendada para evidenciar)
+ ---------------------------------------------------------------------------
+  B1. Abra HeidiSQL y conectese a su servidor MariaDB como "root"
+      (Administrador de sesiones > Nueva > Biblioteca: MariaDB/MySQL (TCP/IP), host 127.0.0.1,
+      puerto 3306, usuario root).
+
+  B2. Abra el archivo  C:\aza\sql\00_crear_base.sql  (Archivo > Cargar archivo SQL).
+      Busque la linea:
+          CREATE USER IF NOT EXISTS 'aza_app'@'localhost' IDENTIFIED BY 'CAMBIAR_ESTA_CLAVE';
+      y reemplace CAMBIAR_ESTA_CLAVE por una clave propia (ANOTELA; se usara en la seccion 5).
+      Recomendacion: use solo letras y numeros para evitar problemas en la URL de conexion
+      (si usa simbolos vea la seccion 12, problema 9).
+
+  B3. Ejecute los scripts EN ESTE ORDEN (cada uno: Archivo > Cargar archivo SQL > F9 Ejecutar):
+          1) 00_crear_base.sql        crea la base "aza_trefilado" y el usuario "aza_app"
+          2) 01_crear_tablas.sql      crea las 9 tablas
+          3) 02_claves_primarias.sql  PK, AUTO_INCREMENT, UNIQUE, CHECK e indices
+          4) 03_claves_foraneas.sql   12 claves foraneas
+          5) 06_datos_iniciales.sql   roles, recetas y configuracion de alarma
+      Opcionales:
+          07_consultas_trazabilidad.sql  consultas de ejemplo (usar despues de cargar datos)
+      Scripts de LIMPIEZA (NO ejecutar ahora; solo para demostrar o reiniciar):
+          04_eliminar_claves_foraneas.sql   elimina las FK
+          05_eliminar_tablas.sql            elimina las tablas
+      Los scripts 01 a 07 se ejecutan sobre la base "aza_trefilado": seleccionela en el panel
+      izquierdo de HeidiSQL (o el script ya incluye USE aza_trefilado).
+
+  B4. Verificacion: en HeidiSQL, base "aza_trefilado" > deben verse 9 tablas
+      (roles, usuarios, recetas, lotes, batches, inspecciones, alarmas_eventos,
+      configuracion_alarma, log_auditoria).
+
+
+--------------------------------------------------------------------------------
+ 5. BACKEND (API FASTAPI)
+--------------------------------------------------------------------------------
+  Desde  C:\aza  ejecute, una linea a la vez:
+
+  5.1  Entrar a la carpeta y crear el entorno virtual de Python
+           cd backend
+           python -m venv .venv
+
+  5.2  Activar el entorno virtual
+           .venv\Scripts\activate
+       (el simbolo del sistema mostrara "(.venv)" al inicio de la linea)
+       Si usa PowerShell y aparece un error de "ejecucion de scripts deshabilitada":
+           Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+           .venv\Scripts\Activate.ps1
+       (o bien use "cmd" en lugar de PowerShell).
+
+  5.3  Instalar las dependencias
+           python -m pip install --upgrade pip
+           pip install -r requirements-dev.txt
+       (requirements-dev.txt incluye las de produccion + pytest, ruff, bandit y locust)
+       Si solo desea ejecutar el sistema, basta:  pip install -r requirements.txt
+
+  5.4  Generar el archivo de configuracion con secretos aleatorios
+           python scripts\gen_env.py
+       Crea  backend\.env  con la clave de firma JWT y la API key de captura.
+       IMPORTANTE: la aplicacion NO arranca si faltan estos secretos (es intencional: seguridad).
+       El archivo .env NO se comparte ni se sube a repositorios.
+
+  5.5  Solo si eligio la OPCION B (MariaDB): edite  backend\.env  con el Bloc de notas
+           notepad .env
+       y cambie la linea
+           AZA_DATABASE_URL=sqlite:///./aza.db
+       por (reemplace SU_CLAVE por la clave de aza_app definida en B2):
+           AZA_DATABASE_URL=mysql+pymysql://aza_app:SU_CLAVE@127.0.0.1:3306/aza_trefilado?charset=utf8mb4
+       Guarde el archivo. Si eligio la OPCION A no cambie nada.
+
+  5.6  (Opcional, recomendado para el video) Elegir las contrasenas de los usuarios demo
+       ANTES de ejecutar el seed. Si no lo hace, se generan contrasenas aleatorias que se
+       muestran UNA SOLA VEZ en el paso 5.7. Ejemplo (cmd), una linea por usuario:
+           set AZA_SEED_ADMIN_PASSWORD=<frase-larga-1>
+           set AZA_SEED_SUPERVISOR1_PASSWORD=<frase-larga-2>
+           set AZA_SEED_OPERADOR1_PASSWORD=<frase-larga-3>
+           set AZA_SEED_GERENCIA1_PASSWORD=<frase-larga-4>
+       (Cambie los valores por los suyos; use frases largas. Estas variables solo duran
+       mientras la ventana de cmd este abierta.)
+
+  5.7  Crear las tablas (si faltan), los roles, las recetas y los 4 usuarios de demostracion
+           python -m src.seed
+       La salida muestra la tabla de usuarios y contrasenas:
+           admin         ...
+           supervisor1   ...
+           operador1     ...
+           gerencia1     ...
+       >>> COPIE Y GUARDE ESAS CONTRASENAS AHORA: no se vuelven a mostrar. <<<
+       (Si las pierde: vea el problema 10 de la seccion 12 o reinicie desde cero, seccion 13.)
+
+
+--------------------------------------------------------------------------------
+ 6. CARGAR DATOS SIMULADOS (SIMULADOR DEL SISTEMA DE CAPTURA)
+--------------------------------------------------------------------------------
+  No hay acceso a la maquina real, por lo que el proyecto incluye un simulador que genera el
+  MISMO arbol de carpetas de AZA:  RESULTADOS\<fecha>\Trigger_NNNN_YYYYMMDD_HHMMSS\
+  con metricas.json (14 campos) y resultado_analisis.png.  Siga en  C:\aza\backend  con el
+  entorno virtual activo.
+
+  6.1  Generar 3 dias de produccion simulada (incluye una racha de rechazos que dispara alarmas)
+           python -m src.simulador generar --dias 3
+       Para mas volumen (prueba de volumen):   python -m src.simulador generar --dias 30
+
+  6.2  Cargar los datos. Hay DOS vias equivalentes (use una; ambas son idempotentes):
+       Via local (lee las carpetas e inserta directo en la base):
+           python -m src.simulador cargar-local
+       Via API (envia cada carpeta al servidor con la API key; requiere el servidor encendido,
+       seccion 7, en otra ventana de cmd):
+           python -m src.simulador cargar-api --url http://127.0.0.1:8000
+       Salida esperada, por ejemplo:   {'creadas': 82, 'duplicadas': 0, 'alarmas': 1}
+       Si repite el comando veran 'creadas': 0 y 'duplicadas': N (no se duplica nada).
+
+
+--------------------------------------------------------------------------------
+ 7. LEVANTAR EL SERVIDOR DEL BACKEND
+--------------------------------------------------------------------------------
+  En  C:\aza\backend  con el entorno virtual activo:
+           uvicorn src.main:app --host 127.0.0.1 --port 8000
+  Debe mostrar:   Uvicorn running on http://127.0.0.1:8000
+  DEJE ESA VENTANA ABIERTA (el servidor corre mientras la ventana este abierta;
+  para detenerlo: Ctrl + C).
+
+  Verificacion (en el navegador):
+      http://127.0.0.1:8000/health   ->  {"status":"ok"} (o similar)
+      http://127.0.0.1:8000/docs     ->  documentacion interactiva Swagger (solo en desarrollo)
+
+  Modo desarrollo con recarga automatica al editar codigo (opcional):
+           uvicorn src.main:app --reload --port 8000
+
+
+--------------------------------------------------------------------------------
+ 8. FRONTEND (APLICACION WEB)
+--------------------------------------------------------------------------------
+  Abra OTRA ventana de simbolo del sistema (el backend sigue corriendo en la primera).
+
+  8.1  Instalar dependencias (solo la primera vez; tarda 1-3 minutos)
+           cd C:\aza\frontend
+           npm install
+
+  8.2  Indicar donde esta la API (solo si NO usa http://localhost:8000; por defecto ya apunta ahi)
+           copy .env.example .env
+       y edite VITE_API_URL en  frontend\.env  si fuese necesario.
+
+  8.3  Levantar el servidor de desarrollo
+           npm run dev
+       Debe mostrar:   Local:  http://localhost:5173/
+       Importante: el puerto 5173 es obligatorio (esta en la lista de origenes permitidos CORS
+       del backend). Si el puerto estuviera ocupado el programa se detiene con un error en lugar
+       de cambiar de puerto: cierre el programa que lo usa.
+
+  8.4  Abra en Chrome o Edge:   http://localhost:5173
+
+  Version compilada (opcional, simula produccion):
+           npm run build
+           npm run preview -- --port 5173
+       (Si cambia VITE_API_URL debe ejecutar "npm run build" de nuevo.)
+
+
+--------------------------------------------------------------------------------
+ 9. PRIMER INGRESO Y VERIFICACION
+--------------------------------------------------------------------------------
+  Usuarios de demostracion (contrasenas: las del paso 5.6/5.7)
+
+      Usuario        Rol            Que puede hacer
+      -------------  -------------  -----------------------------------------------------
+      operador1      Operador       Monitor de linea, reconocer alarmas
+      supervisor1    Supervisor     + historial, trazabilidad, dashboard, CSV, asignar receta
+      gerencia1      Gerencia       Solo lectura (dashboard, historial, trazabilidad, CSV)
+      admin          Administrador  Todo + usuarios, recetas, umbral de alarma, auditoria
+
+  Lista de verificacion rapida (5 minutos):
+   [ ] Ingreso con "operador1": aparece el Monitor con el medidor de angulo y alarmas pendientes.
+   [ ] Boton "Reconocer" en una alarma: pide comentario y queda registrado.
+   [ ] Ingreso con "supervisor1": Dashboard con KPIs; Historial con filtros; clic en una fila
+       abre el detalle con la imagen y el JSON; Trazabilidad muestra Lote > Batch > Inspeccion.
+   [ ] "Exportar CSV" descarga un archivo.
+   [ ] Ingreso con "gerencia1": no aparece el boton Reconocer ni el menu de administracion.
+   [ ] Ingreso con "admin": menus Usuarios, Recetas, Config. alarma y Auditoria.
+   [ ] Reducir la ventana del navegador (o F12 > modo movil): el menu pasa a hamburguesa.
+   [ ] Seguridad: 5 intentos con clave erronea bloquean la cuenta 15 minutos (mensaje de bloqueo).
+
+  Nota: el rol Operador solo ve el turno actual (ultimas 8 horas). Los datos simulados incluyen
+  produccion de hoy; si no ve barras en el Monitor, regenere con el paso 6.1 y cargue de nuevo.
+
+
+--------------------------------------------------------------------------------
+ 10. EJECUTAR LAS PRUEBAS (PARA EL VIDEO)
+--------------------------------------------------------------------------------
+  Detalle ampliado y guion del video: docs\INSTRUCCIONES_PRUEBAS.md
+
+  10.1 Backend: unitarias, caja negra, RBAC y cobertura   (en C:\aza\backend, venv activo)
+           pytest --cov=src --cov-report=term-missing --cov-report=xml
+           ruff check src tests
+           bandit -q -r src
+       Esperado: 233 passed, cobertura ~97 %, ruff y bandit sin hallazgos.
+       Las pruebas usan su propia base temporal; NO tocan sus datos.
+
+  10.2 Frontend: componentes y cobertura                  (en C:\aza\frontend)
+           npm run coverage
+       Esperado: 62 passed, cobertura ~98 %.
+
+  10.3 Navegabilidad E2E (Playwright, escritorio + movil)  (en C:\aza\frontend)
+           npx playwright install chromium
+           npm run e2e
+           npx playwright show-report e2e-report
+       Esperado: 24 passed (12 casos x 2 dispositivos). Levanta por si solo su backend (puerto 8000)
+       y frontend (5173) con una base temporal: ANTES cierre el backend y el frontend que
+       tenga abiertos (puerto 8000 libre).
+
+  10.4 Carga, estres y volumen (Locust)   (backend encendido y datos cargados; carpeta C:\aza)
+           backend\.venv\Scripts\activate
+           set AZA_LOAD_USER=supervisor1
+           set AZA_LOAD_PASSWORD=<clave de supervisor1>
+           set AZA_CAPTURE_API_KEY=<valor de AZA_CAPTURE_API_KEY en backend\.env>
+           mkdir resultados
+           locust -f loadtest\locustfile.py --host http://127.0.0.1:8000 --headless -u 30  -r 5  -t 1m  --csv resultados\u30
+           locust -f loadtest\locustfile.py --host http://127.0.0.1:8000 --headless -u 60  -r 5  -t 1m  --csv resultados\u60
+           locust -f loadtest\locustfile.py --host http://127.0.0.1:8000 --headless -u 100 -r 5  -t 1m  --csv resultados\u100
+           locust -f loadtest\locustfile.py --host http://127.0.0.1:8000 --headless -u 200 -r 20 -t 90s --csv resultados\u200
+           python loadtest\resumir_resultados.py        (tabla y grafico para el informe; el grafico usa matplotlib: pip install matplotlib)
+       IMPORTANTE: durante esta prueba agregue en backend\.env la linea
+           AZA_LOGIN_RATE_LIMIT=100000
+       y reinicie el backend; de lo contrario el limite de 10 ingresos por minuto por IP
+       (medida de seguridad) bloquea a los usuarios virtuales. Quitela despues.
+       Interfaz grafica de Locust: omita --headless y abra http://localhost:8089.
+
+  10.5 SonarQube (caja blanca)
+       a) Instale/inicie SonarQube (bin\windows-x86-64\StartSonar.bat), abra http://localhost:9000
+          (usuario inicial admin/admin), cree el proyecto "aza-trefilado" y genere un token.
+       b) Genere la cobertura (pasos 10.1 y 10.2) y, desde C:\aza:
+              python scripts\preparar_sonar.py
+              sonar-scanner -Dsonar.host.url=http://localhost:9000 -Dsonar.token=SU_TOKEN
+          (preparar_sonar.py normaliza las rutas de los reportes de cobertura para SonarQube;
+          la configuracion esta en sonar-project.properties)
+       c) Para el analisis "antes/despues" ejecute primero la version anterior (ES3) y luego esta.
+
+  Guia detallada de todas las pruebas, con resultados esperados y su lugar en el informe:
+  Instructivo_Pruebas_AZA_v2.docx
+
+
+--------------------------------------------------------------------------------
+ 11. VARIABLES DE CONFIGURACION (backend\.env)
+--------------------------------------------------------------------------------
+  Variable                    Defecto                       Descripcion
+  --------------------------  ----------------------------  ---------------------------------
+  AZA_ENV                     development                   "production" activa HSTS y oculta /docs
+  AZA_DATABASE_URL            sqlite:///./aza.db            Cadena de conexion (SQLite o MariaDB)
+  AZA_SECRET_KEY              (obligatoria, >= 32 car.)     Clave de firma de los JWT
+  AZA_CAPTURE_API_KEY         (obligatoria, >= 16 car.)     Clave del Sistema de Captura
+  AZA_CORS_ORIGINS            http://localhost:5173,...     Origenes permitidos (nunca "*")
+  AZA_TOKEN_EXPIRE_MINUTES    30                            Duracion de la sesion
+  AZA_ALARM_THRESHOLD         3                             Rechazos consecutivos para alarmar
+  AZA_BATCH_GAP_MINUTES       30                            Minutos sin triggers = nuevo batch
+  AZA_MAX_LOGIN_ATTEMPTS      5                             Intentos antes del bloqueo
+  AZA_LOCKOUT_MINUTES         15                            Duracion del bloqueo
+  AZA_LOGIN_RATE_LIMIT        10                            Ingresos por minuto por IP
+  AZA_BCRYPT_ROUNDS           12                            Costo del hash de contrasenas
+  AZA_PASSWORD_MIN_LENGTH     8                             Largo minimo de contrasena
+  AZA_EVIDENCE_DIR            backend\RESULTADOS            Carpeta con las capturas (PNG/JSON)
+
+  Frontend (frontend\.env):   VITE_API_URL = URL de la API (defecto http://localhost:8000)
+
+
+--------------------------------------------------------------------------------
+ 12. SOLUCION DE PROBLEMAS
+--------------------------------------------------------------------------------
+  1) "ConfigError: AZA_SECRET_KEY ... / AZA_CAPTURE_API_KEY ..." al iniciar
+     Falta o es debil el secreto. Ejecute  python scripts\gen_env.py  (no sobrescribe un .env
+     existente: si el .env es invalido, borrelo y ejecute de nuevo) y asegurese de estar
+     dentro de la carpeta backend.
+
+  2) "'python' no se reconoce como un comando"
+     Python no esta en el PATH. Reinstale marcando "Add python.exe to PATH" o use  py -m venv .venv
+
+  3) "No module named ..." / "No module named 'src'"
+     El entorno virtual no esta activo (falta "(.venv)") o no esta en la carpeta backend.
+     Ejecute  cd C:\aza\backend  y  .venv\Scripts\activate
+
+  4) "Address already in use" / puerto 8000 u 5173 ocupado
+     Cierre el otro programa o busque el proceso:   netstat -ano | findstr :8000
+     y termine el PID:   taskkill /PID <numero> /F
+
+  5) La pagina carga pero el login dice "Network Error" o no hay datos
+     El backend no esta encendido o la URL es distinta. Compruebe  http://127.0.0.1:8000/health
+     y que VITE_API_URL coincida. Si abre el frontend por una direccion que no sea
+     localhost:5173 o 127.0.0.1:5173, agreguela a AZA_CORS_ORIGINS y reinicie el backend.
+
+  6) Mensaje de cuenta bloqueada (HTTP 423) o "demasiados intentos" (429)
+     Es la proteccion contra fuerza bruta: espere 15 minutos (423) o 1 minuto (429) y
+     vuelva a intentar. (Para el video, use otro de los usuarios demo mientras tanto.)
+
+  7) "Access denied for user 'aza_app'" o "Can't connect to MySQL server"
+     Revise: servicio MariaDB iniciado; clave de aza_app igual en B2 y en AZA_DATABASE_URL;
+     usuario creado como 'aza_app'@'localhost' (use 127.0.0.1 o localhost en la URL).
+
+  8) "Table ... doesn't exist" con MariaDB
+     No se ejecutaron los scripts 01-03 de la seccion B3 o se ejecutaron en otra base.
+
+  9) Clave de MariaDB con simbolos (@ : / # %) rompe la URL
+     Debe codificarse en la URL (p. ej. @ -> %40). Mas simple: use una clave alfanumerica.
+
+ 10) "Datos base ya existentes; no se crearon usuarios nuevos" y no tengo las claves
+     El seed solo muestra contrasenas al crear los usuarios. Soluciones: (a) si recuerda la clave de
+     "admin", restablezca la de otro usuario en http://127.0.0.1:8000/docs (Authorize con admin;
+     PATCH /usuarios/{id_usuario} con {"password": "nueva clave larga"}); (b) reinicie desde cero (seccion 13) y repita el
+     seed usando las variables del paso 5.6 para fijar sus claves.
+
+ 11) Contrasena rechazada al crear/cambiar usuarios (422)
+     Politica NIST: minimo 8 caracteres, no comun, sin el nombre de usuario, sin repeticiones
+     ni secuencias (aaaa, 1234). Use una frase larga.
+
+ 12) "npm ERR!" durante npm install
+     Verifique la conexion; borre la carpeta node_modules y ejecute  npm install  de nuevo;
+     confirme Node 20 o superior (node --version).
+
+ 13) Playwright: "Executable doesn't exist"
+     Ejecute  npx playwright install chromium
+
+ 14) PowerShell: "la ejecucion de scripts esta deshabilitada"
+     Use cmd, o  Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+
+ 15) El Monitor del operador esta vacio
+     Solo muestra las ultimas 8 horas. Regenere datos (paso 6.1) y cargue (paso 6.2).
+
+ 16) Las imagenes de evidencia no se ven
+     La carpeta AZA_EVIDENCE_DIR debe contener los PNG (la genera el simulador). El servidor
+     solo sirve archivos dentro de esa carpeta (proteccion contra path traversal).
+
+
+--------------------------------------------------------------------------------
+ 13. REINICIAR DESDE CERO
+--------------------------------------------------------------------------------
+  Opcion A (SQLite): detenga el backend y borre  backend\aza.db  y  backend\RESULTADOS .
+      Luego repita los pasos 5.6, 5.7 y 6.
+  Opcion B (MariaDB): en HeidiSQL ejecute  05_eliminar_tablas.sql  (y antes, si quiere
+      demostrarlo, 04_eliminar_claves_foraneas.sql); luego 01, 02, 03 y 06 de nuevo
+      y repita los pasos 5.6, 5.7 y 6.
+      (Los scripts 04 y 05 existen justamente para este ciclo drop/create.)
+
+
+--------------------------------------------------------------------------------
+ 14. NOTAS PARA UN DESPLIEGUE DE PRODUCCION (informativo)
+--------------------------------------------------------------------------------
+  - AZA_ENV=production (activa HSTS y desactiva /docs); servir SIEMPRE por HTTPS
+    (proxy inverso: Nginx, Caddy o IIS) y poner los dominios reales en AZA_CORS_ORIGINS.
+  - Varios procesos (el login con bcrypt es costoso por diseno):
+        uvicorn src.main:app --host 0.0.0.0 --port 8000 --workers 4
+  - Frontend: "npm run build" genera  frontend\dist  (archivos estaticos) para servir con
+    Nginx/IIS; compile con VITE_API_URL apuntando a la URL publica de la API.
+  - Base de datos: MariaDB con el usuario de minimo privilegio "aza_app"; respaldos periodicos.
+  - Secretos: generar con  python scripts\gen_env.py , no versionarlos, rotarlos al cambiar personal.
+  - Docker (backend):  docker build -t aza-api backend   y pasar las variables con
+        docker run -p 8000:8000 --env-file backend\.env aza-api
+  - El token se guarda en sessionStorage; la sesion se cierra tras 15 min de inactividad
+    (riesgo residual documentado en el informe).
+
+
+--------------------------------------------------------------------------------
+ 15. EQUIVALENCIAS PARA LINUX / MACOS
+--------------------------------------------------------------------------------
+  Windows (cmd)                         Linux / macOS (bash/zsh)
+  ------------------------------------  --------------------------------------
+  .venv\Scripts\activate                source .venv/bin/activate
+  python scripts\gen_env.py             python3 scripts/gen_env.py
+  set VARIABLE=valor                    export VARIABLE=valor
+  copy .env.example .env                cp .env.example .env
+  notepad .env                          nano .env
+  mkdir resultados                      mkdir -p resultados
+  taskkill /PID n /F                    kill -9 n
+  (usar python)                         usar python3 y pip3 si "python" no existe
+
+  Para MariaDB por linea de comandos (alternativa a HeidiSQL), desde la carpeta sql:
+      sudo mariadb < 00_crear_base.sql        (despues de cambiar la clave)
+      mariadb -u root -p aza_trefilado < 01_crear_tablas.sql   (y asi 02, 03, 06)
+
+
+================================================================================
+ FIN DE LA GUIA   -   Documentacion adicional: README.md, docs\INSTRUCCIONES_PRUEBAS.md
+================================================================================

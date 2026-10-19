@@ -1,0 +1,12 @@
+﻿Summary,Issue Type,Priority,Epic Name,Story Points,Description,Labels
+A1 Retroalimentación ES1 y análisis del código AZA,Task,Medium,EP1 Análisis y diseño,2,"Inicio 22-09-2026, fin 26-09-2026. Dependencias: ninguna. Esfuerzo estimado: 8 h.",Análisis_y_diseño
+A2 Modelo de datos y decisiones de arquitectura,Task,Highest,EP1 Análisis y diseño,4,"Inicio 27-09-2026, fin 02-10-2026. Dependencias: A1. Esfuerzo estimado: 14 h.",Análisis_y_diseño
+A3 Diagramas UML (PlantUML) y vistas 4+1,Task,High,EP1 Análisis y diseño,3,"Inicio 03-10-2026, fin 08-10-2026. Dependencias: A2. Esfuerzo estimado: 12 h.",Análisis_y_diseño
+"B1 Backend v2: modelo, seguridad e ingesta",Task,Highest,EP2 Construcción,8,"Inicio 03-10-2026, fin 10-10-2026. Dependencias: A2. Esfuerzo estimado: 30 h.",Construcción
+B2 Scripts SQL MariaDB y simulador de captura,Task,High,EP2 Construcción,2,"Inicio 03-10-2026, fin 08-10-2026. Dependencias: A2. Esfuerzo estimado: 10 h.",Construcción
+B3 Frontend responsivo y guía de estilo,Task,High,EP2 Construcción,6,"Inicio 11-10-2026, fin 15-10-2026. Dependencias: B1. Esfuerzo estimado: 24 h.",Construcción
+C1 Pruebas unitarias e integración,Task,High,EP3 Verificación,4,"Inicio 09-10-2026, fin 13-10-2026. Dependencias: B1. Esfuerzo estimado: 14 h.",Verificación
+"C2 Pruebas E2E, carga y estrés",Task,High,EP3 Verificación,2,"Inicio 14-10-2026, fin 16-10-2026. Dependencias: B3. Esfuerzo estimado: 10 h.",Verificación
+C3 SonarQube y corrección de hallazgos,Task,Medium,EP3 Verificación,2,"Inicio 16-10-2026, fin 17-10-2026. Dependencias: C2. Esfuerzo estimado: 6 h.",Verificación
+"D1 Informe ES2 v2, manual de usuario y video",Task,Highest,EP4 Entrega,4,"Inicio 16-10-2026, fin 18-10-2026. Dependencias: C2. Esfuerzo estimado: 18 h.",Entrega
+D2 Revisión final y entrega,Task,Highest,EP4 Entrega,1,"Inicio 19-10-2026, fin 19-10-2026. Dependencias: D1, C3. Esfuerzo estimado: 4 h.",Entrega

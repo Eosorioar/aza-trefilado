@@ -1,0 +1,125 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Modelo lógico relacional (notación IE)
+hide circle
+skinparam linetype ortho
+entity roles {
+  * id_rol : INT <<PK>>
+  --
+  * nombre_rol : VARCHAR(30) <<UQ>>
+  descripcion : VARCHAR(200)
+}
+entity usuarios {
+  * id_usuario : INT <<PK>>
+  --
+  * username : VARCHAR(50) <<UQ>>
+  * password_hash : VARCHAR(255)
+  * id_rol : INT <<FK>>
+  * activo : TINYINT
+  * intentos_fallidos : INT
+  bloqueado_hasta : DATETIME
+  * token_version : INT
+}
+entity recetas {
+  * id_receta : INT <<PK>>
+  --
+  * nombre_receta : VARCHAR(50) <<UQ>>
+  * espesor_mm : DOUBLE
+  * limite_min : DOUBLE
+  * limite_max : DOUBLE
+  frame_util_inicio : INT
+  frame_util_fin : INT
+  * activa : TINYINT
+}
+entity lotes {
+  * id_lote : INT <<PK>>
+  --
+  * codigo_lote : VARCHAR(50) <<UQ>>
+  * fecha_produccion : DATE <<UQ>>
+  id_receta : INT <<FK>>
+  * estado_lote : VARCHAR(20)
+}
+entity batches {
+  * id_batch : INT <<PK>>
+  --
+  * id_lote : INT <<FK>>
+  * numero_batch : INT
+  * fecha_inicio : DATETIME
+  * fecha_fin : DATETIME
+  <<UQ (id_lote, numero_batch)>>
+}
+entity inspecciones {
+  * id_inspeccion : INT <<PK>>
+  --
+  * id_batch : INT <<FK>>
+  id_operador : INT <<FK>>
+  * nombre_carpeta : VARCHAR(60) <<UQ>>
+  * numero_trigger : INT
+  * fecha_hora : DATETIME
+  * angulo : DOUBLE
+  * estado : VARCHAR(20)
+  metricas_json : LONGTEXT (JSON)
+  ruta_evidencia : VARCHAR(255)
+}
+entity alarmas_eventos {
+  * id_alarma : INT <<PK>>
+  --
+  * id_lote : INT <<FK>>
+  id_batch : INT <<FK>>
+  id_inspeccion : INT <<FK>>
+  id_operador : INT <<FK>>
+  reconocida_por : INT <<FK>>
+  * tipo_alarma : VARCHAR(50)
+  angulo : DOUBLE
+  * fecha_hora : DATETIME
+  fecha_reconocimiento : DATETIME
+}
+entity log_auditoria {
+  * id_log : INT <<PK>>
+  --
+  id_usuario : INT <<FK>>
+  * accion : VARCHAR(50)
+  * entidad_afectada : VARCHAR(50)
+  * fecha_hora : DATETIME
+  ip_origen : VARCHAR(45)
+}
+entity configuracion_alarma {
+  * id_config : INT <<PK>>
+  --
+  * nombre : VARCHAR(50) <<UQ>>
+  * umbral_rechazos_consecutivos : INT
+  actualizado_por : INT <<FK>>
+}
+roles ||--o{ usuarios
+recetas |o--o{ lotes
+lotes ||--|{ batches
+batches ||--|{ inspecciones
+inspecciones ||--o{ alarmas_eventos
+lotes ||--o{ alarmas_eventos
+usuarios |o--o{ inspecciones
+usuarios |o--o{ alarmas_eventos
+usuarios |o--o{ log_auditoria
+usuarios |o--o{ configuracion_alarma
+@enduml

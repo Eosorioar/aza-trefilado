@@ -1,0 +1,54 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Casos de uso — Módulo 1: Autenticación y cuenta
+left to right direction
+actor "Operador" as OP
+actor "Supervisor" as SU
+actor "Gerencia" as GE
+actor "Administrador" as AD
+rectangle "Módulo Autenticación y cuenta" {
+  usecase "UC-01 Iniciar sesión" as UC1
+  usecase "UC-02 Cerrar sesión" as UC2
+  usecase "UC-03 Cambiar contraseña" as UC3
+  usecase "Validar política de contraseña\n(NIST SP 800-63B)" as V
+  usecase "Bloquear cuenta tras 5 fallos" as B
+  usecase "Cerrar sesión por inactividad" as I
+}
+OP --> UC1
+SU --> UC1
+GE --> UC1
+AD --> UC1
+OP --> UC2
+SU --> UC2
+GE --> UC2
+AD --> UC2
+OP --> UC3
+SU --> UC3
+GE --> UC3
+AD --> UC3
+UC3 ..> V : <<include>>
+UC1 ..> B : <<extend>>
+UC2 <.. I : <<extend>>
+@enduml

@@ -1,0 +1,58 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Actividad 1 — Procesamiento de una carpeta Trigger
+start
+:Recibir carpeta Trigger + metricas.json;
+if (¿API key y esquema válidos?) then (no)
+  :Responder 401 / 422;
+  stop
+endif
+if (¿carpeta ya registrada?) then (sí)
+  :Devolver inspección existente\n(idempotencia);
+  stop
+endif
+:Obtener o crear Lote del día;
+if (¿hay Batch y pasaron ≤ 30 min?) then (sí)
+  :Reutilizar Batch;
+else (no)
+  :Crear nuevo Batch;
+endif
+if (¿Lote tiene receta?) then (sí)
+  :Comparar ángulo con límites;
+  if (¿dentro de límites?) then (sí)
+    :Estado = APROBADO;
+  else (no)
+    :Estado = RECHAZADO;
+  endif
+else (no)
+  :Estado = SIN RECETA;
+endif
+:Guardar inspección y metricas_json;
+if (¿racha de N rechazos en el Batch?) then (sí)
+  :Registrar alarma;
+endif
+:Responder 201;
+stop
+@enduml

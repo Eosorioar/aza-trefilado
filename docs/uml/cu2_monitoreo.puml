@@ -1,0 +1,49 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Casos de uso — Módulo 2: Monitoreo en línea y alarmas
+left to right direction
+actor "Operador" as OP
+actor "Supervisor" as SU
+actor "Sistema de Captura\n(simulado)" as SC
+rectangle "Módulo Monitoreo y alarmas" {
+  usecase "UC-04 Registrar inspección\n(carpeta Trigger)" as UC4
+  usecase "UC-05 Ver última barra y estado" as UC5
+  usecase "UC-06 Ver histórico del turno" as UC6
+  usecase "UC-07 Generar alarma por\nrechazos consecutivos" as UC7
+  usecase "UC-08 Reconocer alarma" as UC8
+  usecase "Calcular estado\n(APROBADO / RECHAZADO / SIN RECETA)" as CE
+  usecase "Agrupar en Lote (día) y Batch (corrida)" as AG
+}
+SC --> UC4
+OP --> UC5
+OP --> UC6
+OP --> UC8
+SU --> UC5
+SU --> UC8
+UC4 ..> CE : <<include>>
+UC4 ..> AG : <<include>>
+UC7 ..> UC4 : <<extend>>
+UC8 ..> UC7 : <<include>>
+@enduml

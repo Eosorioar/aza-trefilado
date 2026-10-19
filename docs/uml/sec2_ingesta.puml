@@ -1,0 +1,50 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Secuencia 2 — Ingesta de una carpeta Trigger y generación de alarma
+participant "Sistema de Captura\n(simulador)" as SC
+participant "API\nPOST /inspecciones" as API
+participant "ServicioIngesta" as SVC
+participant "Dominio\n(estado y alarmas)" as DOM
+database "MariaDB" as DB
+SC -> API : nombre_carpeta + metricas.json + X-API-Key
+API -> API : validar API key (tiempo constante) y esquema
+API -> SVC : ingestar(datos)
+SVC -> DB : ¿existe nombre_carpeta?
+alt ya existe
+  SVC --> API : inspección existente (creada=false)
+else nueva
+  SVC -> DB : obtener/crear Lote del día
+  SVC -> DB : obtener/crear Batch (gap 30 min)
+  SVC -> DOM : calcular_estado(ángulo, límites receta)
+  DOM --> SVC : APROBADO / RECHAZADO / SIN RECETA
+  SVC -> DB : INSERT inspección + metricas_json
+  SVC -> DOM : evaluar_rechazos_consecutivos(estados batch, umbral)
+  opt racha completada
+    SVC -> DB : INSERT alarma (ángulo, batch, lote)
+  end
+  SVC --> API : resultado (creada=true)
+end
+API --> SC : 201 {estado, alarma_generada}
+@enduml

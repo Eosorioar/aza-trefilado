@@ -1,0 +1,122 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Diagrama de clases — Modelo de dominio
+hide empty methods
+class Rol {
+  +id_rol
+  +nombre_rol
+  +descripcion
+}
+class Usuario {
+  +id_usuario
+  +username
+  -password_hash
+  +activo
+  +intentos_fallidos
+  +bloqueado_hasta
+  +token_version
+  +autenticar(password)
+  +bloquear()
+}
+class Receta {
+  +id_receta
+  +nombre_receta
+  +espesor_mm
+  +limite_min
+  +limite_max
+  +frame_util_inicio
+  +frame_util_fin
+  +activa
+  +evaluar(angulo): Estado
+}
+class Lote {
+  +id_lote
+  +codigo_lote "L-YYYYMMDD"
+  +fecha_produccion
+  +estado_lote
+}
+class Batch {
+  +id_batch
+  +numero_batch
+  +fecha_inicio
+  +fecha_fin
+}
+class Inspeccion {
+  +id_inspeccion
+  +nombre_carpeta «clave natural»
+  +numero_trigger
+  +fecha_hora
+  +angulo
+  +estado
+  +metricas_json
+  +ruta_evidencia
+}
+class AlarmaEvento {
+  +id_alarma
+  +tipo_alarma
+  +descripcion
+  +angulo
+  +fecha_hora
+  +fecha_reconocimiento
+  +comentario
+  +reconocer(usuario)
+}
+class ConfiguracionAlarma {
+  +umbral_rechazos_consecutivos
+  +activa
+}
+class LogAuditoria {
+  +accion
+  +entidad_afectada
+  +fecha_hora
+  +detalle
+  +ip_origen
+}
+enum Estado {
+  APROBADO
+  RECHAZADO
+  SIN RECETA
+}
+class ServicioIngesta <<service>> {
+  +ingestar(carpeta, metricas)
+  -obtenerLote()
+  -obtenerBatch()
+  -evaluarAlarma()
+}
+Rol "1" -- "0..*" Usuario
+Receta "0..1" -- "0..*" Lote : receta del día
+Lote "1" *-- "1..*" Batch
+Batch "1" o-- "1..*" Inspeccion
+Inspeccion "1" -- "0..*" AlarmaEvento : origina
+Lote "1" -- "0..*" AlarmaEvento
+Usuario "0..1" -- "0..*" Inspeccion : operador
+Usuario "0..1" -- "0..*" AlarmaEvento : reconoce
+Usuario "0..1" -- "0..*" LogAuditoria
+ConfiguracionAlarma ..> AlarmaEvento : define umbral
+ServicioIngesta ..> Inspeccion : crea
+ServicioIngesta ..> Batch : crea/reutiliza
+ServicioIngesta ..> Lote : crea/reutiliza
+Inspeccion ..> Estado
+@enduml

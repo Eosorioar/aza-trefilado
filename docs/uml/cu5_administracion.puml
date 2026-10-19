@@ -1,0 +1,46 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Casos de uso — Módulo 5: Administración
+left to right direction
+actor "Administrador" as AD
+rectangle "Módulo Administración" {
+  usecase "UC-17 Gestionar usuarios y roles" as UC17
+  usecase "UC-18 Restablecer contraseña / desbloquear" as UC18
+  usecase "UC-19 Gestionar recetas por espesor" as UC19
+  usecase "UC-20 Configurar umbral de alarma" as UC20
+  usecase "UC-21 Consultar auditoría" as UC21
+  usecase "Aplicar política de contraseñas" as PP
+  usecase "Invalidar sesiones activas" as IS
+}
+AD --> UC17
+AD --> UC18
+AD --> UC19
+AD --> UC20
+AD --> UC21
+UC17 ..> PP : <<include>>
+UC18 ..> PP : <<include>>
+UC18 ..> IS : <<include>>
+UC17 ..> IS : <<extend>>
+@enduml

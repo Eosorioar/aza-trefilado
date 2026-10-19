@@ -1,0 +1,11 @@
+# Producción (sin versiones fijas: compatible con Python 3.12–3.14)
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+python-jose[cryptography]
+bcrypt
+python-multipart
+pymysql
+cryptography
+httpx

@@ -1,0 +1,48 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam ArrowColor #1F3864
+skinparam ActorBorderColor #1F3864
+skinparam ActorBackgroundColor #E6EDF8
+skinparam UsecaseBackgroundColor #E6EDF8
+skinparam UsecaseBorderColor #2E5395
+skinparam PackageBackgroundColor #F7F9FC
+skinparam PackageBorderColor #2E5395
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3864
+skinparam ClassHeaderBackgroundColor #E6EDF8
+skinparam NoteBackgroundColor #FFF0C2
+skinparam NoteBorderColor #B8860B
+skinparam SequenceLifeLineBorderColor #2E5395
+skinparam ParticipantBackgroundColor #E6EDF8
+skinparam ActivityBackgroundColor #E6EDF8
+skinparam ActivityBorderColor #2E5395
+skinparam NodeBackgroundColor #E6EDF8
+skinparam DatabaseBackgroundColor #E6EDF8
+
+title Casos de uso — Módulo 4: Indicadores y reportes
+left to right direction
+actor "Supervisor" as SU
+actor "Gerencia" as GE
+actor "Administrador" as AD
+rectangle "Módulo Indicadores y reportes" {
+  usecase "UC-13 Ver dashboard de KPIs" as UC13
+  usecase "UC-14 Filtrar por rango de fechas" as UC14
+  usecase "UC-15 Ver tendencia de ángulo" as UC15
+  usecase "UC-16 Exportar CSV" as UC16
+  usecase "Neutralizar inyección de fórmulas" as NF
+  usecase "Registrar exportación en auditoría" as AU
+}
+SU --> UC13
+GE --> UC13
+AD --> UC13
+SU --> UC16
+GE --> UC16
+AD --> UC16
+UC13 ..> UC15 : <<include>>
+UC14 ..> UC13 : <<extend>>
+UC16 ..> NF : <<include>>
+UC16 ..> AU : <<include>>
+@enduml
