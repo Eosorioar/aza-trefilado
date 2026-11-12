@@ -34,6 +34,7 @@ RECETAS = [
 
 
 def _password_para(usuario: str, explicitas: Optional[Dict[str, str]]) -> str:
+    """Elige la contraseña de un usuario demo: explícita, de la variable AZA_SEED_<USUARIO>_PASSWORD o aleatoria."""
     if explicitas and usuario in explicitas:
         return explicitas[usuario]
     return os.environ.get(f"AZA_SEED_{usuario.upper()}_PASSWORD") or secrets.token_urlsafe(12)
@@ -65,6 +66,7 @@ def seed_base(db: Session, passwords: Optional[Dict[str, str]] = None) -> Dict[s
 
 
 def main() -> None:
+    """Crea roles, recetas, configuración y usuarios demo; muestra las contraseñas generadas una sola vez."""
     init_db()
     with SessionLocal() as db:
         creds = seed_base(db)

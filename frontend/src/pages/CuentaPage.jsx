@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { Alert, Field, PageHeader } from "../components/ui";
 import { evaluarPassword, mensajeError } from "../utils/format";
 
+/** Cambio de contraseña propio (UC-03), con indicador de fortaleza orientativo. */
 export default function CuentaPage() {
   const { auth, logout } = useAuth();
   const navigate = useNavigate();

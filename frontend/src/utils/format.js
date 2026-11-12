@@ -1,5 +1,6 @@
 /** Utilidades puras (fáciles de probar) compartidas por las pantallas. */
 
+/** Nombres de los cuatro roles, iguales a los que valida el backend. */
 export const ROL = {
   OPERADOR: "Operador",
   SUPERVISOR: "Supervisor",
@@ -7,6 +8,7 @@ export const ROL = {
   ADMIN: "Administrador",
 };
 
+/** Pantalla de inicio de cada rol. */
 export const HOME_BY_ROLE = {
   [ROL.OPERADOR]: "/monitor",
   [ROL.SUPERVISOR]: "/dashboard",
@@ -14,6 +16,7 @@ export const HOME_BY_ROLE = {
   [ROL.ADMIN]: "/dashboard",
 };
 
+// Conjuntos de roles reutilizados por el menú: todos y solo analítica (Supervisor, Gerencia y Administrador).
 const TODOS = Object.values(ROL);
 const ANALITICA = [ROL.SUPERVISOR, ROL.GERENCIA, ROL.ADMIN];
 
@@ -31,6 +34,7 @@ export const NAV_ITEMS = [
   { to: "/cuenta", label: "Mi cuenta", icon: "👤", roles: TODOS },
 ];
 
+/** Devuelve las entradas del menú que puede ver un rol. */
 export function navParaRol(rol) {
   return NAV_ITEMS.filter((item) => item.roles.includes(rol));
 }
@@ -40,6 +44,7 @@ export function claseEstado(estado) {
   return String(estado || "").trim().toLowerCase().replace(/\s+/g, "-");
 }
 
+/** Formatea una fecha ISO con el formato local de Chile (día, mes, año y hora con segundos); "—" si no es válida. */
 export function formatearFecha(iso) {
   if (!iso) return "—";
   const fecha = new Date(iso);
@@ -49,6 +54,7 @@ export function formatearFecha(iso) {
   });
 }
 
+/** Muestra un ángulo con un decimal y el símbolo de grado; "—" si no es un número. */
 export function formatearAngulo(valor) {
   return typeof valor === "number" ? `${valor.toFixed(1)}°` : "—";
 }
@@ -71,6 +77,7 @@ export function evaluarPassword(password) {
   return { nivel: 3, texto: "Fuerte" };
 }
 
+/** Descarga en el navegador un archivo recibido como Blob (por ejemplo, el CSV exportado). */
 export function descargarBlob(blob, nombre) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

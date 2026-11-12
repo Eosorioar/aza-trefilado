@@ -4,8 +4,10 @@ import api from "../services/api";
 import { Alert, EmptyState, Field, PageHeader } from "../components/ui";
 import { evaluarPassword, formatearFecha, mensajeError } from "../utils/format";
 
+/** Roles que el Administrador puede asignar. */
 const ROLES = ["Operador", "Supervisor", "Gerencia", "Administrador"];
 
+/** Hook que carga una lista desde la API y expone los datos, el error y una función para recargar. */
 function useLista(url, params) {
   const [datos, setDatos] = useState([]);
   const [error, setError] = useState("");
@@ -22,6 +24,7 @@ function useLista(url, params) {
   return { datos, error, setError, cargar };
 }
 
+/** Gestión de usuarios: alta, cambio de rol, activación y restablecimiento de clave (UC-17 y UC-18). */
 export function UsuariosPage() {
   const { datos, error, setError, cargar } = useLista("/usuarios");
   const [form, setForm] = useState({ username: "", password: "", rol: "Operador" });
@@ -102,6 +105,7 @@ export function UsuariosPage() {
   );
 }
 
+/** Gestión de recetas por espesor de alambrón y sus límites de ángulo (UC-19). */
 export function RecetasPage() {
   const { datos, error, setError, cargar } = useLista("/recetas");
   const [form, setForm] = useState({ nombre_receta: "", espesor_mm: 8, limite_min: 0, limite_max: 90 });
@@ -165,6 +169,7 @@ export function RecetasPage() {
   );
 }
 
+/** Configuración del umbral de rechazos consecutivos que dispara la alarma (UC-20). */
 export function ConfiguracionPage() {
   const { datos, error, setError, cargar } = useLista("/alarmas/configuracion");
   const [aviso, setAviso] = useState("");
@@ -197,6 +202,7 @@ export function ConfiguracionPage() {
   );
 }
 
+/** Consulta del registro de auditoría con filtros (UC-21). */
 export function AuditoriaPage() {
   const { datos, error } = useLista("/auditoria", { limit: 200 });
   return (

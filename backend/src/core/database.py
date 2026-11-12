@@ -20,6 +20,7 @@ def init_db() -> None:
 
 
 def get_db():
+    """Dependencia de FastAPI: entrega una sesión de base de datos y la cierra al terminar la petición."""
     db = SessionLocal()
     try:
         yield db

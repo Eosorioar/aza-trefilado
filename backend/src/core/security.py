@@ -12,11 +12,13 @@ ISSUER = "aza-trefilado"
 
 
 def hash_password(password: str) -> str:
+    """Genera el hash bcrypt con sal aleatoria de una contraseña (política P2)."""
     salt = bcrypt.gensalt(rounds=settings.bcrypt_rounds)
     return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
 
 
 def verify_password(password: str, password_hash: str) -> bool:
+    """Compara una contraseña con su hash; devuelve False si el hash es inválido."""
     try:
         return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
     except (ValueError, TypeError):
@@ -24,6 +26,7 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 
 def create_access_token(subject: str, rol: str, token_version: int = 0) -> str:
+    """Emite un JWT firmado con emisor, jti, versión de token y expiración (política P6)."""
     ahora = datetime.now(timezone.utc)
     payload = {
         "sub": subject, "rol": rol, "tv": token_version, "iss": ISSUER,
@@ -34,6 +37,7 @@ def create_access_token(subject: str, rol: str, token_version: int = 0) -> str:
 
 
 def decode_access_token(token: str) -> Optional[dict]:
+    """Decodifica y valida un JWT; devuelve None si es inválido, expiró o fue manipulado."""
     try:
         return jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm], issuer=ISSUER)
     except JWTError:

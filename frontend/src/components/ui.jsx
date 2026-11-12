@@ -2,10 +2,12 @@
 import { useEffect, useRef } from "react";
 import { claseEstado, formatearFecha } from "../utils/format";
 
+/** Etiqueta de color con el estado de una inspección (APROBADO, RECHAZADO o SIN RECETA). */
 export function EstadoBadge({ estado }) {
   return <span className={`badge badge--${claseEstado(estado)}`}>{estado || "—"}</span>;
 }
 
+/** Tarjeta de indicador con valor, nombre y una ayuda opcional. */
 export function KpiCard({ label, value, hint, tone }) {
   return (
     <div className={`kpi ${tone ? `kpi--${tone}` : ""}`}>
@@ -16,6 +18,7 @@ export function KpiCard({ label, value, hint, tone }) {
   );
 }
 
+/** Encabezado de pantalla con título, subtítulo y acciones opcionales. */
 export function PageHeader({ title, subtitle, children }) {
   return (
     <div className="page-header">
@@ -28,6 +31,7 @@ export function PageHeader({ title, subtitle, children }) {
   );
 }
 
+/** Mensaje de error o de estado; no muestra nada si no hay contenido. */
 export function Alert({ kind = "error", children }) {
   if (!children) return null;
   return (
@@ -37,6 +41,7 @@ export function Alert({ kind = "error", children }) {
   );
 }
 
+/** Campo de formulario con su etiqueta enlazada al control y una ayuda opcional. */
 export function Field({ label, id, children, hint }) {
   return (
     <div className="field">
@@ -47,10 +52,12 @@ export function Field({ label, id, children, hint }) {
   );
 }
 
+/** Mensaje cuando una lista no tiene datos. */
 export function EmptyState({ children = "Sin datos para mostrar." }) {
   return <div className="empty">{children}</div>;
 }
 
+/** Botones Anterior y Siguiente para recorrer listas por páginas. */
 export function Pagination({ offset, limit, count, onChange }) {
   const pagina = Math.floor(offset / limit) + 1;
   return (
@@ -92,6 +99,7 @@ export function Modal({ title, onClose, children }) {
   );
 }
 
+/** Franja con las alarmas pendientes (muestra las 3 primeras) y el botón para reconocerlas. */
 export function AlarmBanner({ alarmas, onReconocer, puedeReconocer = true }) {
   if (!alarmas?.length) return null;
   return (

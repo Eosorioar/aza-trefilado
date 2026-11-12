@@ -22,6 +22,7 @@ CSV_FORMULA_PREFIX = ("=", "+", "-", "@", "\t", "\r")
 
 
 def _rango(q, desde, hasta):
+    """Aplica el filtro de rango de fechas a una consulta de inspecciones."""
     if desde:
         q = q.filter(Inspeccion.fecha_hora >= desde)
     if hasta:
@@ -30,10 +31,12 @@ def _rango(q, desde, hasta):
 
 
 def _pct(parte: int, total: int) -> float:
+    """Calcula un porcentaje con un decimal; devuelve 0.0 si el total es cero."""
     return round(parte / total * 100, 1) if total else 0.0
 
 
 def _tendencia(db: Session, desde, hasta) -> list:
+    """Calcula el ángulo promedio por día para el gráfico de tendencia (UC-15)."""
     filas = (_rango(db.query(func.date(Inspeccion.fecha_hora).label("fecha"),
                              func.avg(Inspeccion.angulo).label("promedio")), desde, hasta)
              .group_by(func.date(Inspeccion.fecha_hora)).order_by(func.date(Inspeccion.fecha_hora)).all())
@@ -41,6 +44,7 @@ def _tendencia(db: Session, desde, hasta) -> list:
 
 
 def _produccion(db: Session, desde, hasta) -> list:
+    """Cuenta las inspecciones por receta para el gráfico de producción."""
     filas = (_rango(db.query(Receta.nombre_receta.label("receta"), func.count(Inspeccion.id_inspeccion).label("total"))
                     .select_from(Inspeccion).join(Batch).join(Lote).join(Receta, Lote.id_receta == Receta.id_receta),
                     desde, hasta).group_by(Receta.nombre_receta).all())
@@ -52,6 +56,7 @@ def dashboard(db: Session = Depends(get_db),
               _user: Usuario = Depends(require_roles(*C.ROLES_ANALITICA)),
               fecha_desde: Optional[datetime] = Query(default=None),
               fecha_hasta: Optional[datetime] = Query(default=None)):
+    """Entrega los KPI del dashboard: totales por estado, tasas, alarmas y series (UC-13 y UC-14)."""
     base = _rango(db.query(Inspeccion), fecha_desde, fecha_hasta)
     por_estado = dict(_rango(db.query(Inspeccion.estado, func.count(Inspeccion.id_inspeccion)),
                              fecha_desde, fecha_hasta).group_by(Inspeccion.estado).all())
@@ -81,6 +86,7 @@ def exportar_csv(request: Request, db: Session = Depends(get_db),
                  fecha_desde: Optional[datetime] = Query(default=None),
                  fecha_hasta: Optional[datetime] = Query(default=None),
                  codigo_lote: Optional[str] = Query(default=None, max_length=50)):
+    """Exporta las inspecciones filtradas a CSV (UC-16), neutraliza fórmulas y registra la exportación."""
     q = _rango(db.query(Inspeccion).join(Batch).join(Lote), fecha_desde, fecha_hasta)
     if codigo_lote:
         q = q.filter(Lote.codigo_lote == codigo_lote)

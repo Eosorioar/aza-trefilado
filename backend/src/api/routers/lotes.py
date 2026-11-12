@@ -15,6 +15,7 @@ router = APIRouter(prefix="/lotes", tags=["Lotes y trazabilidad"])
 
 
 def _lote_o_404(db: Session, id_lote: int) -> Lote:
+    """Busca un lote por id o responde 404."""
     lote = db.get(Lote, id_lote)
     if not lote:
         raise HTTPException(status_code=404, detail=C.MSG_LOTE_NO_ENCONTRADO)
@@ -23,6 +24,7 @@ def _lote_o_404(db: Session, id_lote: int) -> Lote:
 
 @router.get("", response_model=List[LoteOut])
 def listar_lotes(db: Session = Depends(get_db), _user: Usuario = Depends(get_current_user)):
+    """Lista los lotes, del día de producción más reciente al más antiguo."""
     return db.query(Lote).order_by(Lote.fecha_produccion.desc()).all()
 
 
@@ -55,11 +57,13 @@ def eliminar_lote(id_lote: int, db: Session = Depends(get_db), admin=Depends(req
 
 @router.get("/{id_lote}/batches", response_model=List[BatchOut])
 def listar_batches(id_lote: int, db: Session = Depends(get_db), _user: Usuario = Depends(get_current_user)):
+    """Lista los batches de un lote en orden de corrida."""
     _lote_o_404(db, id_lote)
     return db.query(Batch).filter(Batch.id_lote == id_lote).order_by(Batch.numero_batch).all()
 
 
 def _resumen_batch(batch: Batch, inspecciones: list) -> dict:
+    """Resume un batch: totales, aprobadas, rechazadas y la lista de sus inspecciones."""
     aprobadas = sum(1 for i in inspecciones if i.estado == C.ESTADO_APROBADO)
     return {
         "id_batch": batch.id_batch, "numero_batch": batch.numero_batch,

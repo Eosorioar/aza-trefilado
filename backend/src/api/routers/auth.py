@@ -22,6 +22,7 @@ router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
 
 def _registrar_fallo(db: Session, user: Usuario, ip: str) -> None:
+    """Cuenta un intento fallido de ingreso y bloquea la cuenta al alcanzar el máximo (política P3)."""
     user.intentos_fallidos = (user.intentos_fallidos or 0) + 1
     auditoria.registrar(db, C.ACC_LOGIN_FALLIDO, C.ENT_USUARIO, user.id_usuario, user.id_usuario,
                         f"Intento fallido {user.intentos_fallidos}", ip, commit=False)
@@ -35,6 +36,8 @@ def _registrar_fallo(db: Session, user: Usuario, ip: str) -> None:
 
 @router.post("/login", response_model=Token, dependencies=[Depends(login_rate_limit)])
 def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    """Inicia sesión (UC-01): valida bloqueo, credenciales y estado activo, y emite un JWT.
+    El mensaje de error es genérico para no revelar si el usuario existe (P5)."""
     ip = client_ip(request)
     user = db.query(Usuario).filter(Usuario.username == form.username).first()
 
@@ -56,12 +59,14 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Ses
 
 @router.get("/me", response_model=UsuarioOut)
 def me(current_user: Usuario = Depends(get_current_user)):
+    """Devuelve los datos del usuario autenticado."""
     return UsuarioOut.from_orm_custom(current_user)
 
 
 @router.post("/cambiar-password", status_code=204)
 def cambiar_password(payload: CambioPassword, request: Request, db: Session = Depends(get_db),
                      user: Usuario = Depends(get_current_user)):
+    """Cambia la contraseña propia (UC-03) aplicando la política NIST e invalida los tokens anteriores."""
     if not verify_password(payload.password_actual, user.password_hash):
         raise HTTPException(status_code=400, detail="La contraseña actual no es correcta")
     errores = validar_password(payload.password_nueva, user.username)

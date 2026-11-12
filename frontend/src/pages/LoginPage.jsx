@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { Alert, Field } from "../components/ui";
 import { HOME_BY_ROLE, mensajeError } from "../utils/format";
 
+/** Pantalla de ingreso (UC-01): valida las credenciales y envía al usuario a su inicio. */
 export default function LoginPage() {
   const { auth, login } = useAuth();
   const navigate = useNavigate();

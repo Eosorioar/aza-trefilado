@@ -15,14 +15,17 @@ import { UsuariosPage, RecetasPage, ConfiguracionPage, AuditoriaPage } from "./p
 
 const { OPERADOR, SUPERVISOR, GERENCIA, ADMIN } = ROL;
 
+/** Envía al usuario a su pantalla de inicio según el rol, o a /login si no hay sesión. */
 function HomeRedirect() {
   const { auth } = useAuth();
   if (!auth) return <Navigate to="/login" replace />;
   return <Navigate to={HOME_BY_ROLE[auth.rol] || "/login"} replace />;
 }
 
+/** Envuelve un elemento en la ruta protegida para los roles indicados. */
 const protegida = (roles, el) => <ProtectedRoute allowedRoles={roles}>{el}</ProtectedRoute>;
 
+/** Tabla de rutas: cada pantalla declara los roles que pueden verla (el backend vuelve a validarlo). */
 export function AppRoutes() {
   return (
     <Routes>
@@ -45,6 +48,7 @@ export function AppRoutes() {
   );
 }
 
+/** Raíz de la aplicación: proveedor de sesión y enrutador. */
 export default function App() {
   return (
     <BrowserRouter>

@@ -18,6 +18,7 @@ class ConfigError(RuntimeError):
 
 
 def _parse_dotenv(path: Path) -> Dict[str, str]:
+    """Lee un archivo .env simple (CLAVE=valor) y devuelve un diccionario; ignora comentarios."""
     valores: Dict[str, str] = {}
     if not path.is_file():
         return valores
@@ -31,12 +32,14 @@ def _parse_dotenv(path: Path) -> Dict[str, str]:
 
 
 def _cargar_entorno() -> Dict[str, str]:
+    """Combina el .env con las variables AZA_* del sistema (estas tienen prioridad)."""
     entorno = _parse_dotenv(BASE_DIR / ".env")
     entorno.update({k: v for k, v in os.environ.items() if k.startswith("AZA_")})
     return entorno
 
 
 def _secreto(entorno: Dict[str, str], clave: str, minimo: int) -> str:
+    """Obtiene un secreto obligatorio y rechaza valores cortos o de ejemplo (política P15)."""
     valor = entorno.get(clave, "")
     if not valor:
         raise ConfigError(f"Falta la variable obligatoria {clave}. Ejecute: python scripts/gen_env.py")
@@ -47,6 +50,7 @@ def _secreto(entorno: Dict[str, str], clave: str, minimo: int) -> str:
 
 @dataclass(frozen=True)
 class Settings:
+    """Configuración inmutable de la aplicación, cargada una sola vez al iniciar."""
     env: str
     database_url: str
     secret_key: str
@@ -65,10 +69,12 @@ class Settings:
 
     @property
     def is_prod(self) -> bool:
+        """Indica si el entorno es de producción (apaga /docs y activa HSTS)."""
         return self.env == "production"
 
 
 def _entero(entorno: Dict[str, str], clave: str, defecto: int) -> int:
+    """Lee una variable entera con valor por defecto; falla con un mensaje claro si no es un número."""
     try:
         return int(entorno.get(clave, defecto))
     except ValueError as exc:
@@ -76,6 +82,7 @@ def _entero(entorno: Dict[str, str], clave: str, defecto: int) -> int:
 
 
 def load_settings() -> Settings:
+    """Construye la configuración a partir del entorno; no arranca si faltan secretos o son débiles."""
     e = _cargar_entorno()
     origenes = e.get("AZA_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
     return Settings(

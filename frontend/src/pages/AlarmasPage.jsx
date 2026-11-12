@@ -6,6 +6,7 @@ import { Alert, EmptyState, PageHeader } from "../components/ui";
 import ReconocerModal from "../components/ReconocerModal";
 import { formatearAngulo, formatearFecha, mensajeError, ROL } from "../utils/format";
 
+/** Registro de alarmas con filtro de pendientes y acción para reconocerlas (UC-08). */
 export default function AlarmasPage() {
   const { auth } = useAuth();
   const [alarmas, setAlarmas] = useState([]);
