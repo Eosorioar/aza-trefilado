@@ -38,5 +38,6 @@ def validar_password(password: str, username: str = "") -> List[str]:
 
 
 def _es_secuencia(texto: str) -> bool:
+    """Indica si un texto numérico es una secuencia simple ascendente o descendente (ej. 12345678)."""
     pasos = {int(b) - int(a) for a, b in zip(texto, texto[1:], strict=False)}
     return pasos <= {1} or pasos <= {-1}

@@ -19,5 +19,6 @@ def evaluar_rechazos_consecutivos(estados_recientes: List[str], umbral: int) -> 
 
 
 def construir_descripcion_alarma(umbral: int, codigo_lote: str, numero_batch: int, angulo: float) -> str:
+    """Arma el texto de la alarma con el lote, el batch y el último ángulo de salida."""
     return (f"{umbral} rechazos consecutivos en el lote {codigo_lote}, batch {numero_batch}. "
             f"Último ángulo de salida: {angulo:.1f}°.")

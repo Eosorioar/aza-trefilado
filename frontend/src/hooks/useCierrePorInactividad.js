@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+/** Tiempo de inactividad que cierra la sesión: 15 minutos (política P13). */
 export const INACTIVIDAD_MS = 15 * 60 * 1000;
 
 /** Cierra la sesión tras un periodo sin actividad (política de sesión). */

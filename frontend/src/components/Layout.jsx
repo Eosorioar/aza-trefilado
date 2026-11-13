@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { navParaRol } from "../utils/format";
 import { useCierrePorInactividad } from "../hooks/useCierrePorInactividad";
 
+/** Estructura común de las pantallas: menú por rol, encabezado, cierre de sesión y cierre por inactividad. */
 export default function Layout() {
   const { auth, logout } = useAuth();
   const [abierto, setAbierto] = useState(false);

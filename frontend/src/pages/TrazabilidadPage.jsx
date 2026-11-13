@@ -6,6 +6,7 @@ import { Alert, EmptyState, EstadoBadge, Field, KpiCard, PageHeader } from "../c
 import DetalleInspeccion from "../components/DetalleInspeccion";
 import { formatearAngulo, formatearFecha, mensajeError, ROL } from "../utils/format";
 
+/** Trazabilidad de un lote hasta cada inspección (UC-11) y asignación de la receta del día (UC-12). */
 export default function TrazabilidadPage() {
   const { auth } = useAuth();
   const [lotes, setLotes] = useState([]);

@@ -23,6 +23,7 @@ from src.schemas.schemas import InspeccionCreate
 
 @dataclass
 class ResultadoIngesta:
+    """Resultado de ingestar una carpeta: inspección, lote, batch, si se creó y la alarma generada."""
     inspeccion: Inspeccion
     lote: Lote
     batch: Batch
@@ -31,6 +32,7 @@ class ResultadoIngesta:
 
 
 def parsear_carpeta(nombre: str) -> Tuple[int, datetime]:
+    """Extrae el número de trigger y la fecha del nombre Trigger_NNNN_YYYYMMDD_HHMMSS."""
     m = re.match(PATRON_CARPETA, nombre)
     if not m:
         raise ValueError(f"Nombre de carpeta inválido: {nombre}")
@@ -38,12 +40,14 @@ def parsear_carpeta(nombre: str) -> Tuple[int, datetime]:
 
 
 def _buscar_receta(db: Session, nombre: Optional[str]) -> Optional[Receta]:
+    """Busca una receta activa por nombre; devuelve None si no se indica o no existe."""
     if not nombre:
         return None
     return db.query(Receta).filter(Receta.nombre_receta == nombre, Receta.activa.is_(True)).first()
 
 
 def _obtener_lote(db: Session, dia: date, receta: Optional[Receta]) -> Lote:
+    """Obtiene el lote del día (código L-YYYYMMDD) o lo crea."""
     lote = db.query(Lote).filter(Lote.fecha_produccion == dia).first()
     if lote:
         if lote.id_receta is None and receta:
@@ -57,6 +61,7 @@ def _obtener_lote(db: Session, dia: date, receta: Optional[Receta]) -> Lote:
 
 
 def _obtener_batch(db: Session, lote: Lote, fecha: datetime) -> Batch:
+    """Devuelve el batch en curso o crea uno nuevo si pasó el tiempo de corte sin triggers."""
     ultimo = (db.query(Batch).filter(Batch.id_lote == lote.id_lote)
               .order_by(Batch.numero_batch.desc()).first())
     if ultimo and not requiere_nuevo_batch(ultimo.fecha_fin, fecha, settings.batch_gap_minutes):
@@ -71,11 +76,13 @@ def _obtener_batch(db: Session, lote: Lote, fecha: datetime) -> Batch:
 
 
 def _umbral_activo(db: Session) -> int:
+    """Devuelve el umbral de rechazos consecutivos configurado, o el valor por defecto."""
     cfg = db.query(ConfiguracionAlarma).filter(ConfiguracionAlarma.activa.is_(True)).first()
     return cfg.umbral_rechazos_consecutivos if cfg else settings.alarm_threshold
 
 
 def _evaluar_alarma(db: Session, lote: Lote, batch: Batch, insp: Inspeccion) -> Optional[AlarmaEvento]:
+    """Crea una alarma si la inspección completa una racha de rechazos consecutivos en el batch."""
     umbral = _umbral_activo(db)
     recientes = (db.query(Inspeccion.estado).filter(Inspeccion.id_batch == batch.id_batch)
                  .order_by(Inspeccion.fecha_hora.desc(), Inspeccion.id_inspeccion.desc())
@@ -92,6 +99,8 @@ def _evaluar_alarma(db: Session, lote: Lote, batch: Batch, insp: Inspeccion) -> 
 
 
 def ingestar(db: Session, datos: InspeccionCreate) -> ResultadoIngesta:
+    """Registra una inspección de forma idempotente (UC-04): lote, batch, estado y alarma.
+    Reenviar la misma carpeta devuelve la inspección existente sin duplicar."""
     existente = db.query(Inspeccion).filter(Inspeccion.nombre_carpeta == datos.nombre_carpeta).first()
     if existente:
         return ResultadoIngesta(existente, existente.batch.lote, existente.batch, creada=False)

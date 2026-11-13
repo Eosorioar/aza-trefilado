@@ -15,6 +15,7 @@ from src.core.timeutil import ahora_local
 
 
 class Rol(Base):
+    """Rol de usuario: Operador, Supervisor, Gerencia o Administrador."""
     __tablename__ = "roles"
     id_rol = Column(Integer, primary_key=True, autoincrement=True)
     nombre_rol = Column(String(30), unique=True, nullable=False)
@@ -23,6 +24,7 @@ class Rol(Base):
 
 
 class Usuario(Base):
+    """Usuario del sistema, con control de intentos fallidos, bloqueo y versión de token."""
     __tablename__ = "usuarios"
     id_usuario = Column(Integer, primary_key=True, autoincrement=True)
     username = Column(String(50), unique=True, nullable=False, index=True)
@@ -37,6 +39,7 @@ class Usuario(Base):
 
 
 class Receta(Base):
+    """Receta por espesor de alambrón, con los límites de ángulo que definen APROBADO o RECHAZADO."""
     __tablename__ = "recetas"
     id_receta = Column(Integer, primary_key=True, autoincrement=True)
     nombre_receta = Column(String(50), unique=True, nullable=False)
@@ -122,6 +125,7 @@ class AlarmaEvento(Base):
 
 
 class LogAuditoria(Base):
+    """Evento de auditoría: quién hizo qué, sobre qué entidad, cuándo y desde qué IP."""
     __tablename__ = "log_auditoria"
     id_log = Column(Integer, primary_key=True, autoincrement=True)
     id_usuario = Column(Integer, ForeignKey("usuarios.id_usuario"), nullable=True)
@@ -135,6 +139,7 @@ class LogAuditoria(Base):
 
 
 class ConfiguracionAlarma(Base):
+    """Configuración de la alarma, como el umbral de rechazos consecutivos."""
     __tablename__ = "configuracion_alarma"
     id_config = Column(Integer, primary_key=True, autoincrement=True)
     nombre = Column(String(50), unique=True, nullable=False)

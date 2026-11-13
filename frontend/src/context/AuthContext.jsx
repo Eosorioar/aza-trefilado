@@ -7,8 +7,10 @@
 import { createContext, useContext, useState, useCallback, useMemo } from "react";
 import api, { CLAVES_SESION } from "../services/api";
 
+/** Contexto que comparte la sesión (token, rol y usuario) con toda la aplicación. */
 const AuthContext = createContext(null);
 
+/** Recupera la sesión guardada en sessionStorage; devuelve null si no existe o no se puede leer. */
 function leerSesion() {
   try {
     const token = sessionStorage.getItem("aza_token");
@@ -19,6 +21,7 @@ function leerSesion() {
   }
 }
 
+/** Proveedor de sesión: expone el estado ``auth`` y las funciones ``login`` y ``logout``. */
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(leerSesion);
 
@@ -43,6 +46,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+/** Hook para leer la sesión; falla si se usa fuera de <AuthProvider>. */
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth debe usarse dentro de <AuthProvider>");

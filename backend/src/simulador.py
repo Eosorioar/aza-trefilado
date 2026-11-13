@@ -44,6 +44,7 @@ def crear_png(ruta: Path, angulo: float) -> None:
     crudo = b"".join(b"\x00" + bytes(c for px in fila for c in px) for fila in pix)
 
     def chunk(tipo: bytes, datos: bytes) -> bytes:
+        """Arma un bloque (chunk) del formato PNG con su largo y su CRC."""
         cuerpo = tipo + datos
         return struct.pack(">I", len(datos)) + cuerpo + struct.pack(">I", zlib.crc32(cuerpo) & 0xFFFFFFFF)
 
@@ -68,12 +69,14 @@ def generar_metricas(rng: random.Random, angulo: float, total_frames: int = 100)
 
 
 def _angulo(rng: random.Random, en_racha_mala: bool) -> float:
+    """Sortea un ángulo de salida: alto (fuera de límites) en una racha mala y normal en el resto."""
     if en_racha_mala:
         return rng.uniform(92, 120)
     return rng.uniform(25, 84)
 
 
 def _carpeta(base: Path, fecha: datetime, numero: int) -> Path:
+    """Arma la ruta RESULTADOS/<fecha>/Trigger_NNNN_YYYYMMDD_HHMMSS de una barra."""
     return base / f"{fecha:%Y%m%d}" / f"Trigger_{numero:04d}_{fecha:%Y%m%d}_{fecha:%H%M%S}"
 
 
@@ -112,10 +115,12 @@ def leer_carpeta(carpeta: Path, nombre_receta: Optional[str] = None) -> Inspecci
 
 
 def listar_triggers(base: Path) -> List[Path]:
+    """Lista las carpetas Trigger que tienen metricas.json, en orden."""
     return sorted(p for p in base.glob("*/Trigger_*") if (p / "metricas.json").is_file())
 
 
 def cargar_local(db, base: Path, nombre_receta: Optional[str] = None) -> Dict[str, int]:
+    """Ingesta directa en la base de datos de todas las carpetas; devuelve el resumen de creadas, duplicadas y alarmas."""
     from src.services.ingesta import ingestar
     resumen = {"creadas": 0, "duplicadas": 0, "alarmas": 0}
     for carpeta in listar_triggers(base):
@@ -126,6 +131,7 @@ def cargar_local(db, base: Path, nombre_receta: Optional[str] = None) -> Dict[st
 
 
 def cargar_api(url: str, api_key: str, base: Path, nombre_receta: Optional[str] = None) -> Dict[str, int]:
+    """Envía cada carpeta a POST /inspecciones con la API key; devuelve el resumen de la carga."""
     import httpx
     resumen = {"creadas": 0, "duplicadas": 0, "alarmas": 0, "errores": 0}
     with httpx.Client(base_url=url, headers={"X-API-Key": api_key}, timeout=15) as cliente:
@@ -141,6 +147,7 @@ def cargar_api(url: str, api_key: str, base: Path, nombre_receta: Optional[str] 
 
 
 def main() -> None:
+    """Interfaz de línea de comandos del simulador (generar, cargar-local y cargar-api)."""
     ap = argparse.ArgumentParser(description="Simulador del Sistema de Captura AZA")
     ap.add_argument("accion", choices=["generar", "cargar-local", "cargar-api"])
     ap.add_argument("--dir", default=str(settings.evidence_dir))

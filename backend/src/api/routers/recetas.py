@@ -16,11 +16,13 @@ router = APIRouter(prefix="/recetas", tags=["Recetas"])
 
 @router.get("", response_model=List[RecetaOut])
 def listar_recetas(db: Session = Depends(get_db), _user: Usuario = Depends(get_current_user)):
+    """Lista las recetas ordenadas por espesor (todos los roles)."""
     return db.query(Receta).order_by(Receta.espesor_mm).all()
 
 
 @router.post("", response_model=RecetaOut, status_code=201)
 def crear_receta(payload: RecetaCreate, db: Session = Depends(get_db), admin=Depends(require_roles(C.ROL_ADMIN))):
+    """Crea una receta (UC-19, Administrador). Valida los límites (mínimo < máximo) y el nombre único."""
     if payload.limite_min >= payload.limite_max:
         raise HTTPException(status_code=422, detail=C.MSG_LIMITES_INVALIDOS)
     if db.query(Receta).filter(Receta.nombre_receta == payload.nombre_receta).first():
@@ -36,6 +38,7 @@ def crear_receta(payload: RecetaCreate, db: Session = Depends(get_db), admin=Dep
 @router.patch("/{id_receta}", response_model=RecetaOut)
 def editar_receta(id_receta: int, payload: RecetaUpdate, db: Session = Depends(get_db),
                   admin=Depends(require_roles(C.ROL_ADMIN))):
+    """Edita una receta (UC-19) validando que los límites resultantes sean coherentes."""
     receta = db.get(Receta, id_receta)
     if not receta:
         raise HTTPException(status_code=404, detail=C.MSG_RECETA_NO_ENCONTRADA)
