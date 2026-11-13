@@ -45,6 +45,16 @@ La API queda en http://127.0.0.1:8000/docs y la interfaz en http://localhost:517
 
 Guías completas: `INSTRUCCIONES_DESPLIEGUE.txt` (instalación y base de datos) y `docs/INSTRUCCIONES_PRUEBAS.md` (cómo ejecutar cada prueba).
 
+## Con contenedores (docker compose)
+
+```cmd
+python scripts\gen_env_docker.py
+docker compose up -d --build
+docker compose run --rm api python -m src.seed
+```
+
+Frontend en http://localhost:5173 y API en http://localhost:8000/health. Detalle, variables y solución de problemas en `docs/INSTRUCCIONES_CONTENEDORES.md`.
+
 ## Calidad
 
 | Verificación | Resultado |
