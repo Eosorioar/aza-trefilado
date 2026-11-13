@@ -14,6 +14,7 @@ from src.core.database import init_db
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    """Crea las tablas al iniciar la aplicación si aún no existen."""
     init_db()
     yield
 
@@ -48,6 +49,7 @@ RUTAS_DOCS = ("/docs", "/redoc", "/openapi.json")
 
 @app.middleware("http")
 async def cabeceras_seguridad(request: Request, call_next):
+    """Agrega las cabeceras de seguridad HTTP a cada respuesta (CSP, nosniff, DENY y HSTS en producción)."""
     response = await call_next(request)
     for nombre, valor in SECURITY_HEADERS.items():
         response.headers[nombre] = valor
@@ -64,4 +66,5 @@ for _router in (auth, usuarios, recetas, lotes, inspecciones, alarmas, reportes,
 
 @app.get("/health", tags=["Salud"])
 def health():
+    """Comprobación de salud para monitoreo y despliegue."""
     return {"status": "ok"}

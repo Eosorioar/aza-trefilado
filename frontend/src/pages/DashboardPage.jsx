@@ -5,6 +5,7 @@ import api from "../services/api";
 import { Alert, EmptyState, Field, KpiCard, PageHeader } from "../components/ui";
 import { descargarBlob, mensajeError } from "../utils/format";
 
+/** Dashboard de KPI (UC-13 a UC-15) con filtro por rango de fechas y exportación a CSV (UC-16). */
 export default function DashboardPage() {
   const [datos, setDatos] = useState(null);
   const [desde, setDesde] = useState("");

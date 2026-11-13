@@ -8,8 +8,10 @@ import ReconocerModal from "../components/ReconocerModal";
 import DetalleInspeccion from "../components/DetalleInspeccion";
 import { formatearAngulo, formatearFecha, ROL } from "../utils/format";
 
+/** Cada cuántos milisegundos se actualiza el monitor. */
 export const REFRESCO_MS = 8000;
 
+/** Monitor del Operador (UC-05, UC-06 y UC-08): última barra, turno y alarmas pendientes. */
 export default function MonitorPage() {
   const { auth } = useAuth();
   const [ultima, setUltima] = useState(null);

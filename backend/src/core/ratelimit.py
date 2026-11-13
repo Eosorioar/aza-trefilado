@@ -10,12 +10,15 @@ from src.core.config import settings
 
 
 class SlidingWindowLimiter:
+    """Limitador de tasa por clave (por ejemplo, la IP) con ventana deslizante en memoria."""
     def __init__(self, max_calls: int, window_seconds: int = 60):
+        """Define el máximo de llamadas permitidas dentro de la ventana de tiempo en segundos."""
         self.max_calls = max_calls
         self.window = window_seconds
         self._hits: Dict[str, Deque[float]] = defaultdict(deque)
 
     def check(self, key: str) -> None:
+        """Registra una llamada de la clave; responde 429 con Retry-After si supera el máximo."""
         ahora = time.monotonic()
         cola = self._hits[key]
         while cola and ahora - cola[0] > self.window:
@@ -27,6 +30,7 @@ class SlidingWindowLimiter:
         cola.append(ahora)
 
     def reset(self) -> None:
+        """Borra el historial de llamadas (se usa en las pruebas)."""
         self._hits.clear()
 
 
@@ -34,5 +38,6 @@ login_limiter = SlidingWindowLimiter(settings.login_rate_limit_per_min)
 
 
 def login_rate_limit(request: Request) -> None:
+    """Dependencia que limita los intentos de login por IP (política P4)."""
     ip = request.client.host if request.client else "desconocida"
     login_limiter.check(ip)

@@ -5,4 +5,5 @@ from datetime import datetime
 
 
 def ahora_local() -> datetime:
+    """Devuelve la hora local de la planta, sin zona horaria."""
     return datetime.now()

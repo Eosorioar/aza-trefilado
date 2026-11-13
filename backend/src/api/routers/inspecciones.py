@@ -37,11 +37,13 @@ def registrar_inspeccion(payload: InspeccionCreate, db: Session = Depends(get_db
 
 
 def _nombre_receta(insp: Inspeccion) -> Optional[str]:
+    """Devuelve el nombre de la receta del lote de la inspección, o None si no tiene."""
     receta = insp.batch.lote.receta
     return receta.nombre_receta if receta else None
 
 
 def _serializar(insp: Inspeccion) -> InspeccionOut:
+    """Convierte una inspección ORM en el esquema de salida de la API."""
     return InspeccionOut(
         id_inspeccion=insp.id_inspeccion, id_batch=insp.id_batch, nombre_carpeta=insp.nombre_carpeta,
         numero_trigger=insp.numero_trigger, angulo=insp.angulo, estado=insp.estado,
@@ -52,11 +54,13 @@ def _serializar(insp: Inspeccion) -> InspeccionOut:
 
 
 def _cargar(db: Session):
+    """Consulta base de inspecciones con batch, lote y receta precargados (evita consultas N+1)."""
     return db.query(Inspeccion).options(joinedload(Inspeccion.batch).joinedload(Batch.lote).joinedload(Lote.receta))
 
 
 @router.get("/ultima", response_model=Optional[InspeccionOut])
 def ultima_inspeccion(db: Session = Depends(get_db), _user: Usuario = Depends(get_current_user)):
+    """Devuelve la última barra inspeccionada, o None si aún no hay datos (UC-05)."""
     insp = _cargar(db).order_by(Inspeccion.fecha_hora.desc(), Inspeccion.id_inspeccion.desc()).first()
     return _serializar(insp) if insp else None
 
@@ -73,6 +77,8 @@ def listar_inspecciones(
     limit: int = Query(default=100, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
 ):
+    """Lista inspecciones con filtros y paginación (UC-06 y UC-09).
+    El Operador solo ve las últimas 8 horas; los demás roles pueden filtrar por fechas."""
     if estado is not None and estado not in C.ESTADOS_VALIDOS:
         raise HTTPException(status_code=422, detail="Estado inválido")
     q = _cargar(db).join(Batch).join(Lote)
@@ -95,6 +101,7 @@ def listar_inspecciones(
 
 
 def _inspeccion_o_404(db: Session, id_inspeccion: int) -> Inspeccion:
+    """Busca una inspección por id o responde 404."""
     insp = _cargar(db).filter(Inspeccion.id_inspeccion == id_inspeccion).first()
     if not insp:
         raise HTTPException(status_code=404, detail=C.MSG_INSPECCION_NO_ENCONTRADA)
@@ -114,6 +121,7 @@ def _ruta_evidencia(insp: Inspeccion):
 
 @router.get("/{id_inspeccion}", response_model=InspeccionDetalle)
 def detalle_inspeccion(id_inspeccion: int, db: Session = Depends(get_db), _user: Usuario = Depends(get_current_user)):
+    """Devuelve el detalle de una inspección con el metricas.json crudo (UC-10)."""
     insp = _inspeccion_o_404(db, id_inspeccion)
     base = _serializar(insp).model_dump()
     return InspeccionDetalle(**base, metricas_json=insp.metricas_json,
@@ -122,6 +130,7 @@ def detalle_inspeccion(id_inspeccion: int, db: Session = Depends(get_db), _user:
 
 @router.get("/{id_inspeccion}/evidencia")
 def evidencia_inspeccion(id_inspeccion: int, db: Session = Depends(get_db), _user: Usuario = Depends(get_current_user)):
+    """Entrega la imagen resultado_analisis.png de una inspección, o 404 si no existe."""
     ruta = _ruta_evidencia(_inspeccion_o_404(db, id_inspeccion))
     if ruta is None:
         raise HTTPException(status_code=404, detail="La inspección no tiene evidencia disponible")

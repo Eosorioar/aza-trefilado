@@ -5,9 +5,12 @@ import { Alert, EmptyState, EstadoBadge, Field, PageHeader, Pagination } from ".
 import DetalleInspeccion from "../components/DetalleInspeccion";
 import { formatearAngulo, formatearFecha, mensajeError } from "../utils/format";
 
+/** Filas por página del historial. */
 const LIMITE = 20;
+/** Estado inicial de los filtros. */
 const VACIO = { fecha_desde: "", fecha_hasta: "", codigo_lote: "", estado: "", nombre_receta: "" };
 
+/** Historial de inspecciones con filtros, paginación y detalle (UC-09 y UC-10). */
 export default function HistorialPage() {
   const [filtros, setFiltros] = useState(VACIO);
   const [aplicados, setAplicados] = useState(VACIO);
