@@ -14,7 +14,7 @@ con Proyecto Integrado (API_2), siguiendo el diseño documentado en **ES2**
 | ORM                | SQLAlchemy 2.x                 |
 | Base de datos (dev)| SQLite (archivo local `aza.db`)|
 | Base de datos (prod)| PostgreSQL (ver `AZA_DATABASE_URL`) |
-| Autenticación      | JWT (python-jose) + bcrypt     |
+| Autenticación      | JWT (PyJWT) + bcrypt     |
 | Testing            | pytest + httpx (TestClient)    |
 
 > La base de datos se abstrae mediante SQLAlchemy: para producción basta con

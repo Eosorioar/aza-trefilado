@@ -7,7 +7,7 @@ from src.core import config
 from src.core.password_policy import validar_password
 from src.core.ratelimit import SlidingWindowLimiter
 from src.core.security import hash_password, verify_password, create_access_token, decode_access_token
-from jose import jwt
+import jwt
 
 
 def test_hash_no_es_texto_plano_y_verifica():
@@ -46,6 +46,23 @@ def test_jwt_algoritmo_none_rechazado():
     cab = base64.urlsafe_b64encode(json.dumps({"alg": "none", "typ": "JWT"}).encode()).rstrip(b"=").decode()
     cuerpo = base64.urlsafe_b64encode(json.dumps({"sub": "admin", "iss": "aza-trefilado"}).encode()).rstrip(b"=").decode()
     assert decode_access_token(f"{cab}.{cuerpo}.") is None
+
+
+def test_jwt_sin_expiracion_rechazado():
+    """Un token válido en firma pero sin `exp` no se acepta (no hay tokens eternos)."""
+    from src.core.config import settings
+    eterno = jwt.encode({"sub": "ana", "iss": "aza-trefilado"}, settings.secret_key, algorithm=settings.algorithm)
+    assert decode_access_token(eterno) is None
+
+
+def test_jwt_clave_publica_como_secreto_hmac_rechazado():
+    """Confusión de algoritmo (CVE-2024-33663): firmar HS256 con una clave pública PEM no sirve."""
+    pem = b"-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE\n-----END PUBLIC KEY-----\n"
+    try:
+        falso = jwt.encode({"sub": "admin", "iss": "aza-trefilado", "exp": 9999999999}, pem, algorithm="HS256")
+    except Exception:  # PyJWT puede negarse a usar una clave PEM como secreto HMAC
+        return
+    assert decode_access_token(falso) is None
 
 
 @pytest.mark.parametrize("password,fragmento", [
