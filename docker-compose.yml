@@ -1,0 +1,85 @@
+# AZA - Monitoreo y Trazabilidad del Trefilado
+# Despliegue reproducible con contenedores: base MariaDB + API FastAPI + frontend React (Nginx).
+#
+#   1) python scripts/gen_env_docker.py        (crea .env con secretos aleatorios; no se sube a Git)
+#   2) docker compose up -d --build
+#   3) docker compose run --rm api python -m src.seed   (usuarios demo; muestra las claves una sola vez)
+#
+# Frontend: http://localhost:5173   API: http://localhost:8000/health   (documentación /docs solo si AZA_ENV=development)
+
+name: aza-trefilado
+
+services:
+  db:
+    image: mariadb:${MARIADB_VERSION:-11.8}
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Falta MARIADB_ROOT_PASSWORD en .env (ejecute scripts/gen_env_docker.py)}
+      MARIADB_DATABASE: aza_trefilado
+      MARIADB_USER: aza_app
+      MARIADB_PASSWORD: ${AZA_DB_PASSWORD:?Falta AZA_DB_PASSWORD en .env (ejecute scripts/gen_env_docker.py)}
+      MARIADB_AUTO_UPGRADE: "1"
+      TZ: ${TZ:-America/Santiago}
+    volumes:
+      - db_datos:/var/lib/mysql
+      # Esquema formal del informe (scripts separados): tablas, llaves primarias y llaves foráneas.
+      - ./sql/01_crear_tablas.sql:/docker-entrypoint-initdb.d/10_crear_tablas.sql:ro
+      - ./sql/02_claves_primarias.sql:/docker-entrypoint-initdb.d/20_claves_primarias.sql:ro
+      - ./sql/03_claves_foraneas.sql:/docker-entrypoint-initdb.d/30_claves_foraneas.sql:ro
+      # Deja al usuario de la aplicación con mínimo privilegio (SELECT, INSERT, UPDATE, DELETE).
+      - ./docker/db/90_minimo_privilegio.sh:/docker-entrypoint-initdb.d/90_minimo_privilegio.sh:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [interna]
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AZA_ENV: ${AZA_ENV:-development}
+      AZA_DATABASE_URL: mysql+pymysql://aza_app:${AZA_DB_PASSWORD}@db:3306/aza_trefilado?charset=utf8mb4
+      AZA_SECRET_KEY: ${AZA_SECRET_KEY:?Falta AZA_SECRET_KEY en .env (ejecute scripts/gen_env_docker.py)}
+      AZA_CAPTURE_API_KEY: ${AZA_CAPTURE_API_KEY:?Falta AZA_CAPTURE_API_KEY en .env (ejecute scripts/gen_env_docker.py)}
+      AZA_CORS_ORIGINS: ${AZA_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      AZA_BATCH_GAP_MINUTES: ${AZA_BATCH_GAP_MINUTES:-30}
+      AZA_ALARM_THRESHOLD: ${AZA_ALARM_THRESHOLD:-3}
+      AZA_EVIDENCE_DIR: /data/RESULTADOS
+      TZ: ${TZ:-America/Santiago}
+    volumes:
+      - evidencia:/data/RESULTADOS
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [interna]
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+    networks: [interna]
+
+volumes:
+  db_datos:
+  evidencia:
+
+networks:
+  interna:
