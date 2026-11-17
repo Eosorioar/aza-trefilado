@@ -66,6 +66,9 @@ class Settings:
     bcrypt_rounds: int
     password_min_length: int
     evidence_dir: Path
+    db_pool_size: int
+    db_max_overflow: int
+    db_pool_timeout: int
 
     @property
     def is_prod(self) -> bool:
@@ -101,6 +104,11 @@ def load_settings() -> Settings:
         bcrypt_rounds=_entero(e, "AZA_BCRYPT_ROUNDS", 12),
         password_min_length=_entero(e, "AZA_PASSWORD_MIN_LENGTH", 8),
         evidence_dir=Path(e.get("AZA_EVIDENCE_DIR", str(BASE_DIR / "RESULTADOS"))).resolve(),
+        # Pool de conexiones a MariaDB (ES3, hallazgo H-12): el valor por defecto de SQLAlchemy (5+10, espera
+        # de 30 s) quedaba por debajo de los 40 hilos que atienden peticiones y agotaba el pool bajo carga.
+        db_pool_size=_entero(e, "AZA_DB_POOL_SIZE", 15),
+        db_max_overflow=_entero(e, "AZA_DB_MAX_OVERFLOW", 15),
+        db_pool_timeout=_entero(e, "AZA_DB_POOL_TIMEOUT", 10),
     )
 
 
