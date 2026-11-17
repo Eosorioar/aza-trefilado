@@ -83,6 +83,17 @@ describe("MonitorPage", () => {
     await userEvent.click(await screen.findByText("Trigger_0001_20261014_080000".slice(0, 0) + "1", { selector: "td[data-label='Trigger']" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent("exit_angle_deg");
   });
+  it("abre el detalle solo con el teclado: la fila recibe foco con Tab y se activa con Enter (INC-013)", async () => {
+    sesion("Supervisor");
+    responder({ "/inspecciones/ultima": INSP, "/inspecciones": [INSP], "/alarmas": [], "/inspecciones/1": { ...INSP, metricas_json: { exit_angle_deg: 120 }, tiene_evidencia: false } });
+    montar(<MonitorPage />);
+    const fila = await screen.findByRole("row", { name: "Ver detalle de la inspección 1" });
+    expect(fila).toHaveAttribute("tabindex", "0");
+    await userEvent.tab();
+    expect(fila).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog")).toHaveTextContent("exit_angle_deg");
+  });
 });
 
 describe("DetalleInspeccion", () => {
@@ -112,6 +123,17 @@ describe("DashboardPage", () => {
     expect(screen.getByText("87.9%")).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Desde"), "2026-10-01");
     await waitFor(() => expect(api.get).toHaveBeenLastCalledWith("/reportes/dashboard", { params: { fecha_desde: "2026-10-01T00:00:00" } }));
+  });
+  it("con fechas invertidas muestra el aviso y no consulta el servidor", async () => {
+    sesion("Supervisor");
+    responder({ "/reportes/dashboard": DASH });
+    montar(<DashboardPage />);
+    expect(await screen.findByText("91")).toBeInTheDocument();
+    api.get.mockClear();
+    await userEvent.type(screen.getByLabelText("Desde"), "2026-10-20");
+    await userEvent.type(screen.getByLabelText("Hasta"), "2026-10-10");
+    expect(await screen.findByRole("alert")).toHaveTextContent("La fecha de inicio no puede ser posterior a la de fin.");
+    expect(api.get).not.toHaveBeenCalledWith("/reportes/dashboard", { params: { fecha_desde: "2026-10-20T00:00:00", fecha_hasta: "2026-10-10T23:59:59" } });
   });
   it("exporta CSV", async () => {
     sesion("Supervisor");
@@ -147,6 +169,29 @@ describe("HistorialPage", () => {
     await userEvent.type(screen.getByLabelText("Lote"), "L-1");
     await userEvent.click(screen.getByRole("button", { name: "Buscar" }));
     await waitFor(() => expect(api.get).toHaveBeenLastCalledWith("/inspecciones", { params: { limit: 20, offset: 0, estado: "RECHAZADO", codigo_lote: "L-1" } }));
+  });
+  it("con fechas invertidas muestra el aviso y no busca", async () => {
+    sesion("Supervisor");
+    responder({ "/recetas": [], "/inspecciones": [INSP] });
+    montar(<HistorialPage />);
+    expect(await screen.findByText("L-20261014")).toBeInTheDocument();
+    api.get.mockClear();
+    await userEvent.type(screen.getByLabelText("Desde"), "2026-10-20");
+    await userEvent.type(screen.getByLabelText("Hasta"), "2026-10-10");
+    await userEvent.click(screen.getByRole("button", { name: "Buscar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("La fecha de inicio no puede ser posterior a la de fin.");
+    expect(api.get).not.toHaveBeenCalled();
+  });
+  it("abre el detalle con el teclado (Espacio) y no reacciona a otras teclas (INC-013)", async () => {
+    sesion("Supervisor");
+    responder({ "/recetas": [], "/inspecciones": [INSP], "/inspecciones/1": { ...INSP, metricas_json: { exit_angle_deg: 120 }, tiene_evidencia: false } });
+    montar(<HistorialPage />);
+    const fila = await screen.findByRole("row", { name: "Ver detalle de la inspección 1" });
+    fila.focus();
+    await userEvent.keyboard("a");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.keyboard(" ");
+    expect(await screen.findByRole("dialog")).toHaveTextContent("exit_angle_deg");
   });
   it("sin resultados muestra estado vacío y maneja errores", async () => {
     sesion("Supervisor");

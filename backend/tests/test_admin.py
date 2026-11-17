@@ -216,3 +216,86 @@ def test_seed_idempotente_y_claves_aleatorias(db_session):
     assert seed_base(db_session) == {}
     assert db_session.query(Usuario).count() == 4
     assert all(not u.password_hash.startswith(p) for u in db_session.query(Usuario) for p in primera.values())
+
+
+# ---- Validaciones del paquete 6 (INC-007, INC-008, INC-010) ----
+def test_dashboard_y_export_rechazan_rango_invertido_422(client, admin_h):
+    q = "fecha_desde=2026-10-20T00:00:00&fecha_hasta=2026-10-10T23:59:59"
+    for ruta in ("/reportes/dashboard", "/reportes/export"):
+        r = client.get(f"{ruta}?{q}", headers=admin_h)
+        assert r.status_code == 422 and "posterior" in r.json()["detail"]
+    # un rango válido (incluido un solo día) sigue funcionando
+    assert client.get("/reportes/dashboard?fecha_desde=2026-10-14T00:00:00&fecha_hasta=2026-10-14T23:59:59",
+                      headers=admin_h).status_code == 200
+
+
+def test_dashboard_batches_y_alarmas_respetan_el_rango(client, admin_h):
+    alarma_creada(client)                                   # 14-oct: batch 1 y una alarma
+    for i in range(3):                                      # 20-oct: batch 2 y otra alarma
+        enviar(client, 10 + i, T0 + timedelta(days=6, minutes=i), 120)
+    todo = client.get("/reportes/dashboard", headers=admin_h).json()
+    assert todo["total_batches"] == 2 and todo["total_alarmas"] == 2 and todo["alarmas_pendientes"] == 2
+    d = client.get("/reportes/dashboard?fecha_desde=2026-10-18T00:00:00", headers=admin_h).json()
+    assert d["total_inspecciones"] == 3 and d["total_batches"] == 1
+    assert d["total_alarmas"] == 1 and d["alarmas_pendientes"] == 1
+    vacio = client.get("/reportes/dashboard?fecha_desde=2026-11-01T00:00:00", headers=admin_h).json()
+    assert vacio["total_batches"] == 0 and vacio["total_alarmas"] == 0 and vacio["alarmas_pendientes"] == 0
+
+
+def _id_usuario(client, admin_h, nombre):
+    return [u for u in client.get("/usuarios", headers=admin_h).json() if u["username"] == nombre][0]["id_usuario"]
+
+
+def test_no_se_puede_desactivar_ni_degradar_al_ultimo_admin(client, admin_h):
+    uid = _id_usuario(client, admin_h, "admin")
+    r = client.patch(f"/usuarios/{uid}", json={"activo": False}, headers=admin_h)
+    assert r.status_code == 409 and "administrador activo" in r.json()["detail"]
+    assert client.patch(f"/usuarios/{uid}", json={"rol": "Supervisor"}, headers=admin_h).status_code == 409
+    # sigue activo y con sesión válida
+    assert client.get("/auth/me", headers=admin_h).status_code == 200
+
+
+def test_con_otro_admin_activo_si_se_puede_desactivar(client, admin_h):
+    assert client.post("/usuarios", json={"username": "admin.dos", "password": "una frase larga y unica",
+                                          "rol": "Administrador"}, headers=admin_h).status_code == 201
+    uid = _id_usuario(client, admin_h, "admin")
+    otro = _id_usuario(client, admin_h, "admin.dos")
+    assert client.patch(f"/usuarios/{uid}", json={"activo": False}, headers=admin_h).status_code == 200
+    # ahora el que queda es el último y queda protegido
+    h2 = auth_headers_nuevo(client)
+    assert client.patch(f"/usuarios/{otro}", json={"activo": False}, headers=h2).status_code == 409
+
+
+def auth_headers_nuevo(client):
+    r = client.post("/auth/login", data={"username": "admin.dos", "password": "una frase larga y unica"})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+def test_editar_a_otro_usuario_o_reactivar_admin_no_se_bloquea(client, admin_h):
+    uid = _id_usuario(client, admin_h, "operador1")
+    assert client.patch(f"/usuarios/{uid}", json={"activo": False}, headers=admin_h).status_code == 200
+    adm = _id_usuario(client, admin_h, "admin")
+    # un cambio que no quita el rol ni desactiva (p. ej. activo=True) no se bloquea
+    assert client.patch(f"/usuarios/{adm}", json={"activo": True}, headers=admin_h).status_code == 200
+
+
+# ---- INC-011: sin enumeración de usuarios por tiempo de respuesta (CS-07) ----
+def test_login_ejecuta_bcrypt_exista_o_no_el_usuario(client, admin_h, monkeypatch):
+    from src.api.routers import auth
+    llamadas = []
+    original = auth.verify_password
+
+    def espia(clave, hash_):
+        llamadas.append(hash_)
+        return original(clave, hash_)
+
+    monkeypatch.setattr(auth, "verify_password", espia)
+    uid = [u for u in client.get("/usuarios", headers=admin_h).json() if u["username"] == "operador1"][0]["id_usuario"]
+    client.patch(f"/usuarios/{uid}", json={"activo": False}, headers=admin_h)
+    llamadas.clear()
+    respuestas = [client.post("/auth/login", data={"username": u, "password": "ClaveCualquiera-123"})
+                  for u in ("fantasma", "operador1", "supervisor1")]   # inexistente, inactivo, activo con clave errónea
+    assert [r.status_code for r in respuestas] == [401, 401, 401]
+    assert len({r.text for r in respuestas}) == 1          # mismo mensaje para los tres
+    assert len(llamadas) == 3                              # bcrypt corrió en los tres casos

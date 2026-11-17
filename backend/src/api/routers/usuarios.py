@@ -54,6 +54,19 @@ def crear_usuario(payload: UsuarioCreate, db: Session = Depends(get_db), admin=D
     return UsuarioOut.from_orm_custom(nuevo)
 
 
+def _exigir_otro_admin_activo(db: Session, usuario: Usuario, payload: UsuarioUpdate) -> None:
+    """Impide dejar el sistema sin administradores: no se puede desactivar ni quitar el rol al último
+    administrador activo (responde 409)."""
+    es_admin_activo = usuario.activo and usuario.rol.nombre_rol == C.ROL_ADMIN
+    deja_de_serlo = payload.activo is False or (payload.rol is not None and payload.rol != C.ROL_ADMIN)
+    if not (es_admin_activo and deja_de_serlo):
+        return
+    otros = (db.query(Usuario).join(Rol).filter(Usuario.activo.is_(True), Rol.nombre_rol == C.ROL_ADMIN,
+                                               Usuario.id_usuario != usuario.id_usuario).count())
+    if otros == 0:
+        raise HTTPException(status_code=409, detail=C.MSG_ULTIMO_ADMIN)
+
+
 def _aplicar_cambios(db: Session, usuario: Usuario, payload: UsuarioUpdate) -> list:
     """Aplica activación, cambio de rol y restablecimiento de clave (UC-18).
     Un cambio de rol o de clave incrementa ``token_version`` para cerrar sus sesiones."""
@@ -82,6 +95,7 @@ def actualizar_usuario(id_usuario: int, payload: UsuarioUpdate, db: Session = De
     usuario = db.get(Usuario, id_usuario)
     if not usuario:
         raise HTTPException(status_code=404, detail=C.MSG_USUARIO_NO_ENCONTRADO)
+    _exigir_otro_admin_activo(db, usuario, payload)
     cambios = _aplicar_cambios(db, usuario, payload)
     db.commit()
     db.refresh(usuario)

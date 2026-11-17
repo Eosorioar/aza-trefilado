@@ -5,7 +5,7 @@ import io
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -27,6 +27,20 @@ def _rango(q, desde, hasta):
         q = q.filter(Inspeccion.fecha_hora >= desde)
     if hasta:
         q = q.filter(Inspeccion.fecha_hora <= hasta)
+    return q
+
+
+def _validar_rango(desde, hasta) -> None:
+    """Rechaza con 422 un rango cuya fecha de inicio es posterior a la de fin."""
+    if desde and hasta and desde > hasta:
+        raise HTTPException(status_code=422, detail=C.MSG_RANGO_FECHAS)
+
+
+def _rango_alarmas(q, desde, hasta):
+    """Aplica el rango de fechas a una consulta de alarmas, según la fecha de la inspección que la originó
+    (misma referencia que el resto de los KPI, aunque la alarma se registre después)."""
+    if desde or hasta:
+        q = _rango(q.join(Inspeccion, AlarmaEvento.id_inspeccion == Inspeccion.id_inspeccion), desde, hasta)
     return q
 
 
@@ -56,7 +70,9 @@ def dashboard(db: Session = Depends(get_db),
               _user: Usuario = Depends(require_roles(*C.ROLES_ANALITICA)),
               fecha_desde: Optional[datetime] = Query(default=None),
               fecha_hasta: Optional[datetime] = Query(default=None)):
-    """Entrega los KPI del dashboard: totales por estado, tasas, alarmas y series (UC-13 y UC-14)."""
+    """Entrega los KPI del dashboard: totales por estado, tasas, alarmas y series (UC-13 y UC-14).
+    Todos los indicadores respetan el rango de fechas; un rango invertido responde 422."""
+    _validar_rango(fecha_desde, fecha_hasta)
     base = _rango(db.query(Inspeccion), fecha_desde, fecha_hasta)
     por_estado = dict(_rango(db.query(Inspeccion.estado, func.count(Inspeccion.id_inspeccion)),
                              fecha_desde, fecha_hasta).group_by(Inspeccion.estado).all())
@@ -67,8 +83,11 @@ def dashboard(db: Session = Depends(get_db),
         total_inspecciones=total, total_aprobados=aprobados, total_rechazados=rechazados,
         total_sin_receta=por_estado.get(C.ESTADO_SIN_RECETA, 0),
         tasa_aprobacion=_pct(aprobados, total), tasa_rechazo=_pct(rechazados, total),
-        total_batches=db.query(Batch).count(), total_alarmas=db.query(AlarmaEvento).count(),
-        alarmas_pendientes=db.query(AlarmaEvento).filter(AlarmaEvento.reconocida_por.is_(None)).count(),
+        total_batches=_rango(db.query(func.count(func.distinct(Inspeccion.id_batch))),
+                             fecha_desde, fecha_hasta).scalar() or 0,
+        total_alarmas=_rango_alarmas(db.query(AlarmaEvento), fecha_desde, fecha_hasta).count(),
+        alarmas_pendientes=_rango_alarmas(db.query(AlarmaEvento).filter(AlarmaEvento.reconocida_por.is_(None)),
+                                          fecha_desde, fecha_hasta).count(),
         tendencia_angulo=_tendencia(db, fecha_desde, fecha_hasta),
         produccion_por_receta=_produccion(db, fecha_desde, fecha_hasta),
     )
@@ -87,6 +106,7 @@ def exportar_csv(request: Request, db: Session = Depends(get_db),
                  fecha_hasta: Optional[datetime] = Query(default=None),
                  codigo_lote: Optional[str] = Query(default=None, max_length=50)):
     """Exporta las inspecciones filtradas a CSV (UC-16), neutraliza fórmulas y registra la exportación."""
+    _validar_rango(fecha_desde, fecha_hasta)
     q = _rango(db.query(Inspeccion).join(Batch).join(Lote), fecha_desde, fecha_hasta)
     if codigo_lote:
         q = q.filter(Lote.codigo_lote == codigo_lote)

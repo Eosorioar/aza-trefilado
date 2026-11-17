@@ -12,7 +12,7 @@ from src.core.config import settings
 from src.core.database import get_db
 from src.core.password_policy import validar_password
 from src.core.ratelimit import login_rate_limit
-from src.core.security import verify_password, hash_password, create_access_token
+from src.core.security import verify_password, hash_password, hash_ficticio, create_access_token
 from src.core.timeutil import ahora_local
 from src.models.entities import Usuario
 from src.schemas.schemas import Token, UsuarioOut, CambioPassword
@@ -45,7 +45,10 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Ses
         raise HTTPException(status_code=status.HTTP_423_LOCKED,
                             detail="Cuenta bloqueada temporalmente. Intente más tarde.")
 
-    if not user or not user.activo or not verify_password(form.password, user.password_hash):
+    # Se verifica siempre contra un hash (el real o uno ficticio) para que la respuesta tarde lo mismo
+    # exista o no el usuario y esté activo o no (P5: sin enumeración de usuarios por tiempo).
+    clave_correcta = verify_password(form.password, user.password_hash if user else hash_ficticio())
+    if not user or not user.activo or not clave_correcta:
         if user:
             _registrar_fallo(db, user, ip)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=C.MSG_CREDENCIALES)

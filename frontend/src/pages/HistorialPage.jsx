@@ -4,6 +4,7 @@ import api from "../services/api";
 import { Alert, EmptyState, EstadoBadge, Field, PageHeader, Pagination } from "../components/ui";
 import DetalleInspeccion from "../components/DetalleInspeccion";
 import { formatearAngulo, formatearFecha, mensajeError } from "../utils/format";
+import { propsFilaActivable } from "../utils/accesibilidad";
 
 /** Filas por página del historial. */
 const LIMITE = 20;
@@ -44,6 +45,10 @@ export default function HistorialPage() {
   const cambiar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }));
   function buscar(e) {
     e.preventDefault();
+    if (filtros.fecha_desde && filtros.fecha_hasta && filtros.fecha_desde > filtros.fecha_hasta) {
+      setError("La fecha de inicio no puede ser posterior a la de fin.");
+      return;
+    }
     setOffset(0);
     setAplicados(filtros);
   }
@@ -79,7 +84,7 @@ export default function HistorialPage() {
               <thead><tr><th>Fecha</th><th>Lote</th><th>Batch</th><th>Trigger</th><th>Receta</th><th>Ángulo</th><th>Estado</th></tr></thead>
               <tbody>
                 {filas.map((i) => (
-                  <tr key={i.id_inspeccion} onClick={() => setDetalleId(i.id_inspeccion)} style={{ cursor: "pointer" }}>
+                  <tr key={i.id_inspeccion} {...propsFilaActivable(() => setDetalleId(i.id_inspeccion), `Ver detalle de la inspección ${i.numero_trigger}`)}>
                     <td data-label="Fecha">{formatearFecha(i.fecha_hora)}</td>
                     <td data-label="Lote">{i.codigo_lote}</td>
                     <td data-label="Batch">{i.numero_batch}</td>

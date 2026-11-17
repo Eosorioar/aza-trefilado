@@ -7,6 +7,7 @@ import Gauge from "../components/Gauge";
 import ReconocerModal from "../components/ReconocerModal";
 import DetalleInspeccion from "../components/DetalleInspeccion";
 import { formatearAngulo, formatearFecha, ROL } from "../utils/format";
+import { propsFilaActivable } from "../utils/accesibilidad";
 
 /** Cada cuántos milisegundos se actualiza el monitor. */
 export const REFRESCO_MS = 8000;
@@ -83,7 +84,7 @@ export default function MonitorPage() {
               <thead><tr><th>Hora</th><th>Trigger</th><th>Batch</th><th>Ángulo</th><th>Estado</th></tr></thead>
               <tbody>
                 {turno.map((i) => (
-                  <tr key={i.id_inspeccion} onClick={() => setDetalleId(i.id_inspeccion)} style={{ cursor: "pointer" }}>
+                  <tr key={i.id_inspeccion} {...propsFilaActivable(() => setDetalleId(i.id_inspeccion), `Ver detalle de la inspección ${i.numero_trigger}`)}>
                     <td data-label="Hora">{formatearFecha(i.fecha_hora)}</td>
                     <td data-label="Trigger">{i.numero_trigger}</td>
                     <td data-label="Batch">{i.numero_batch}</td>

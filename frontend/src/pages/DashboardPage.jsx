@@ -19,7 +19,13 @@ export default function DashboardPage() {
     return p;
   }, [desde, hasta]);
 
+  const rangoInvertido = Boolean(desde && hasta && desde > hasta);
+
   const cargar = useCallback(async () => {
+    if (rangoInvertido) {
+      setError("La fecha de inicio no puede ser posterior a la de fin.");
+      return;
+    }
     try {
       const { data } = await api.get("/reportes/dashboard", { params: rango() });
       setDatos(data);
@@ -27,11 +33,15 @@ export default function DashboardPage() {
     } catch (e) {
       setError(mensajeError(e));
     }
-  }, [rango]);
+  }, [rango, rangoInvertido]);
 
   useEffect(() => { void cargar(); }, [cargar]);
 
   async function exportar() {
+    if (rangoInvertido) {
+      setError("La fecha de inicio no puede ser posterior a la de fin.");
+      return;
+    }
     try {
       const resp = await api.get("/reportes/export", { params: rango(), responseType: "blob" });
       descargarBlob(resp.data, "inspecciones_export.csv");
