@@ -3,11 +3,14 @@ Servicio de ingesta: convierte una carpeta Trigger + metricas.json en
 Lote(día) → Batch(corrida) → Inspección(barra), calcula el estado y evalúa
 alarmas. Idempotente por clave natural (nombre de carpeta).
 """
+import random
 import re
+import time
 from dataclasses import dataclass
 from datetime import datetime, date
 from typing import Optional, Tuple
 
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from src.core.config import settings
@@ -19,6 +22,14 @@ from src.domain.motor_alarmas import (
 )
 from src.models.entities import Lote, Batch, Inspeccion, Receta, AlarmaEvento, ConfiguracionAlarma
 from src.schemas.schemas import InspeccionCreate
+
+
+# Reintentos ante conflictos de concurrencia en MariaDB (ES3, hallazgo H-11 de la prueba de carga):
+# 1020 = fila modificada por otra transacción desde la lectura (aislamiento de instantánea, MariaDB >= 11.6),
+# 1213 = deadlock, 1205 = tiempo de espera de bloqueo agotado.
+MAX_INTENTOS_INGESTA = 5
+PAUSA_BASE_SEGUNDOS = 0.05  # espera aleatoria creciente entre reintentos, para que los hilos no choquen de nuevo a la vez
+CODIGOS_CONFLICTO_CONCURRENCIA = {1020, 1205, 1213}
 
 
 @dataclass
@@ -46,9 +57,18 @@ def _buscar_receta(db: Session, nombre: Optional[str]) -> Optional[Receta]:
     return db.query(Receta).filter(Receta.nombre_receta == nombre, Receta.activa.is_(True)).first()
 
 
-def _obtener_lote(db: Session, dia: date, receta: Optional[Receta]) -> Lote:
-    """Obtiene el lote del día (código L-YYYYMMDD) o lo crea."""
-    lote = db.query(Lote).filter(Lote.fecha_produccion == dia).first()
+def _bloquear_lote(db: Session, dia: date) -> Optional[Lote]:
+    """Lee el lote del día con bloqueo de escritura (SELECT ... FOR UPDATE).
+
+    Es la PRIMERA lectura de la transacción, a propósito: así las ingestas simultáneas del mismo día
+    hacen cola en esta fila en lugar de chocar entre sí. Con el aislamiento por instantánea de MariaDB
+    >= 11.6 (innodb_snapshot_isolation), tomar el bloqueo después de otra lectura provocaba el error 1020
+    (hallazgo H-11). En SQLite (pruebas) el bloqueo no existe y la cláusula se omite."""
+    return db.query(Lote).filter(Lote.fecha_produccion == dia).with_for_update().first()
+
+
+def _obtener_lote(db: Session, dia: date, receta: Optional[Receta], lote: Optional[Lote]) -> Lote:
+    """Devuelve el lote del día (código L-YYYYMMDD), ya bloqueado, o lo crea si es la primera ingesta del día."""
     if lote:
         if lote.id_receta is None and receta:
             lote.id_receta = receta.id_receta
@@ -98,16 +118,45 @@ def _evaluar_alarma(db: Session, lote: Lote, batch: Batch, insp: Inspeccion) -> 
     return alarma
 
 
+def _es_conflicto_concurrencia(exc: Exception) -> bool:
+    """Indica si el error es un conflicto entre transacciones simultáneas que conviene reintentar:
+    código de MariaDB 1020/1205/1213 o violación de unicidad por creación simultánea del mismo lote/carpeta."""
+    if isinstance(exc, IntegrityError):
+        return True
+    codigo = getattr(getattr(exc, "orig", None), "args", (None,))[0]
+    return isinstance(exc, OperationalError) and codigo in CODIGOS_CONFLICTO_CONCURRENCIA
+
+
+def _esperar(intento: int) -> None:
+    """Pausa aleatoria que crece con el número de intento (evita que los reintentos choquen todos a la vez)."""
+    time.sleep(random.SystemRandom().uniform(0, PAUSA_BASE_SEGUNDOS * intento))
+
+
 def ingestar(db: Session, datos: InspeccionCreate) -> ResultadoIngesta:
-    """Registra una inspección de forma idempotente (UC-04): lote, batch, estado y alarma.
+    """Registra una inspección de forma idempotente (UC-04), reintentando si otra transacción
+    modificó en paralelo el mismo lote/batch. Es seguro reintentar: la operación es idempotente
+    por nombre de carpeta, así que un reintento nunca duplica la inspección."""
+    for intento in range(1, MAX_INTENTOS_INGESTA + 1):
+        try:
+            return _ingestar_una_vez(db, datos)
+        except (OperationalError, IntegrityError) as exc:
+            db.rollback()
+            if intento == MAX_INTENTOS_INGESTA or not _es_conflicto_concurrencia(exc):
+                raise
+            _esperar(intento)
+
+
+def _ingestar_una_vez(db: Session, datos: InspeccionCreate) -> ResultadoIngesta:
+    """Un intento de ingesta (UC-04): lote, batch, estado y alarma.
     Reenviar la misma carpeta devuelve la inspección existente sin duplicar."""
+    numero, fecha = parsear_carpeta(datos.nombre_carpeta)
+    lote = _bloquear_lote(db, fecha.date())  # primera lectura: bloquea el lote del día (ver su docstring)
     existente = db.query(Inspeccion).filter(Inspeccion.nombre_carpeta == datos.nombre_carpeta).first()
     if existente:
         return ResultadoIngesta(existente, existente.batch.lote, existente.batch, creada=False)
 
-    numero, fecha = parsear_carpeta(datos.nombre_carpeta)
     receta = _buscar_receta(db, datos.nombre_receta)
-    lote = _obtener_lote(db, fecha.date(), receta)
+    lote = _obtener_lote(db, fecha.date(), receta, lote)
     receta_lote = db.get(Receta, lote.id_receta) if lote.id_receta else None
     batch = _obtener_batch(db, lote, fecha)
 
