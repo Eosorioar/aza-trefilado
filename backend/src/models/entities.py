@@ -5,7 +5,7 @@ Lote (día de producción) 1─N Batch (corrida continua) 1─N Inspeccion
 producción). Ver docs de diseño (modelo conceptual/lógico).
 """
 from sqlalchemy import (
-    Column, Integer, String, Float, Boolean, DateTime, Date, ForeignKey,
+    Column, Integer, String, Double, Boolean, DateTime, Date, ForeignKey,
     UniqueConstraint, Text, JSON, Index,
 )
 from sqlalchemy.orm import relationship
@@ -43,10 +43,10 @@ class Receta(Base):
     __tablename__ = "recetas"
     id_receta = Column(Integer, primary_key=True, autoincrement=True)
     nombre_receta = Column(String(50), unique=True, nullable=False)
-    espesor_mm = Column(Float, nullable=False)          # 5.5 | 8 | 16
+    espesor_mm = Column(Double, nullable=False)          # 5.5 | 8 | 16
     materialidad = Column(String(50), nullable=True)
-    limite_min = Column(Float, nullable=False)
-    limite_max = Column(Float, nullable=False)
+    limite_min = Column(Double, nullable=False)
+    limite_max = Column(Double, nullable=False)
     frame_util_inicio = Column(Integer, nullable=True)  # ventana útil de frames según espesor
     frame_util_fin = Column(Integer, nullable=True)
     activa = Column(Boolean, default=True, nullable=False)
@@ -89,9 +89,9 @@ class Inspeccion(Base):
     nombre_carpeta = Column(String(60), unique=True, nullable=False)   # clave natural (idempotencia)
     numero_trigger = Column(Integer, nullable=False)
     fecha_hora = Column(DateTime, nullable=False)
-    angulo = Column(Float, nullable=False)
-    confianza_angulo = Column(Float, nullable=True)
-    confianza_salida = Column(Float, nullable=True)
+    angulo = Column(Double, nullable=False)
+    confianza_angulo = Column(Double, nullable=True)
+    confianza_salida = Column(Double, nullable=True)
     total_frames = Column(Integer, nullable=True)
     estado = Column(String(20), nullable=False)
     observacion = Column(String(500), nullable=True)
@@ -100,7 +100,13 @@ class Inspeccion(Base):
     batch = relationship("Batch", back_populates="inspecciones")
     operador = relationship("Usuario", foreign_keys=[id_operador])
     alarmas = relationship("AlarmaEvento", back_populates="inspeccion")
-    __table_args__ = (Index("ix_insp_fecha", "fecha_hora"), Index("ix_insp_estado", "estado"))
+    # Índices alineados con sql/02 y sql/08 (medidos con EXPLAIN sobre ~1 M de inspecciones).
+    __table_args__ = (
+        Index("ix_insp_fecha", "fecha_hora"),                      # orden "fecha DESC, id DESC" del monitor
+        Index("ix_insp_batch", "id_batch", "fecha_hora"),          # racha de rechazos y trazabilidad por batch
+        Index("ix_insp_estado_fecha", "estado", "fecha_hora"),     # historial filtrado por estado
+        Index("ix_insp_cobertura", "fecha_hora", "estado", "angulo"),  # dashboard resuelto solo con el índice
+    )
 
 
 class AlarmaEvento(Base):
@@ -112,12 +118,13 @@ class AlarmaEvento(Base):
     id_inspeccion = Column(Integer, ForeignKey("inspecciones.id_inspeccion"), nullable=True)
     tipo_alarma = Column(String(50), nullable=False)
     descripcion = Column(String(300), nullable=True)
-    angulo = Column(Float, nullable=True)
+    angulo = Column(Double, nullable=True)
     id_operador = Column(Integer, ForeignKey("usuarios.id_usuario"), nullable=True)
     fecha_hora = Column(DateTime, default=ahora_local, nullable=False)
     reconocida_por = Column(Integer, ForeignKey("usuarios.id_usuario"), nullable=True)
     fecha_reconocimiento = Column(DateTime, nullable=True)
     comentario = Column(String(300), nullable=True)
+    __table_args__ = (Index("ix_alarma_fecha", "fecha_hora"),)
     lote = relationship("Lote", back_populates="alarmas")
     inspeccion = relationship("Inspeccion", back_populates="alarmas")
     operador = relationship("Usuario", foreign_keys=[id_operador])
@@ -136,6 +143,11 @@ class LogAuditoria(Base):
     detalle = Column(Text, nullable=True)
     ip_origen = Column(String(45), nullable=True)
     usuario = relationship("Usuario", foreign_keys=[id_usuario])
+    __table_args__ = (
+        Index("ix_log_fecha", "fecha_hora"),
+        Index("ix_log_usuario_fecha", "id_usuario", "fecha_hora"),   # auditoría filtrada por usuario
+        Index("ix_log_accion_fecha", "accion", "fecha_hora"),        # auditoría filtrada por acción
+    )
 
 
 class ConfiguracionAlarma(Base):

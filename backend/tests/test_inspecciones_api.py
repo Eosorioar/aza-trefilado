@@ -49,6 +49,17 @@ def test_filtro_por_receta_y_fecha(client, admin_h):
     assert len(client.get("/inspecciones?fecha_hasta=2026-10-14T08:01:00", headers=admin_h).json()) == 2
 
 
+def test_filtros_combinados_mantienen_el_orden_cronologico(client, admin_h):
+    """Con y sin JOIN a lotes/recetas el resultado debe venir de la más reciente a la más antigua."""
+    poblar(client, angulos={1: 120, 3: 120, 5: 120})
+    sin_join = client.get("/inspecciones?estado=RECHAZADO", headers=admin_h).json()
+    con_join = client.get("/inspecciones?estado=RECHAZADO&codigo_lote=L-20261014&nombre_receta=ALAMBRON-8",
+                          headers=admin_h).json()
+    assert [f["numero_trigger"] for f in sin_join] == [6, 4, 2]
+    assert [f["numero_trigger"] for f in con_join] == [6, 4, 2]
+    assert client.get("/inspecciones?estado=APROBADO&codigo_lote=L-0", headers=admin_h).json() == []
+
+
 def test_estado_invalido_422(client, admin_h):
     assert client.get("/inspecciones?estado=XXX", headers=admin_h).status_code == 422
 

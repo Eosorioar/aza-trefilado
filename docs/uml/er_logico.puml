@@ -19,17 +19,14 @@ skinparam SequenceLifeLineBorderColor #2E5395
 skinparam ParticipantBackgroundColor #E6EDF8
 skinparam ActivityBackgroundColor #E6EDF8
 skinparam ActivityBorderColor #2E5395
-skinparam NodeBackgroundColor #E6EDF8
-skinparam DatabaseBackgroundColor #E6EDF8
 
-title Modelo lógico relacional (notación IE)
+title Modelo lógico relacional v3 (notación IE: * obligatorio)
 hide circle
-skinparam linetype ortho
 entity roles {
   * id_rol : INT <<PK>>
   --
   * nombre_rol : VARCHAR(30) <<UQ>>
-  descripcion : VARCHAR(200)
+    descripcion : VARCHAR(200)
 }
 entity usuarios {
   * id_usuario : INT <<PK>>
@@ -38,8 +35,9 @@ entity usuarios {
   * password_hash : VARCHAR(255)
   * id_rol : INT <<FK>>
   * activo : TINYINT
+  * fecha_creacion : DATETIME
   * intentos_fallidos : INT
-  bloqueado_hasta : DATETIME
+    bloqueado_hasta : DATETIME
   * token_version : INT
 }
 entity recetas {
@@ -47,10 +45,11 @@ entity recetas {
   --
   * nombre_receta : VARCHAR(50) <<UQ>>
   * espesor_mm : DOUBLE
+    materialidad : VARCHAR(50)
   * limite_min : DOUBLE
   * limite_max : DOUBLE
-  frame_util_inicio : INT
-  frame_util_fin : INT
+    frame_util_inicio : INT
+    frame_util_fin : INT
   * activa : TINYINT
 }
 entity lotes {
@@ -58,8 +57,9 @@ entity lotes {
   --
   * codigo_lote : VARCHAR(50) <<UQ>>
   * fecha_produccion : DATE <<UQ>>
-  id_receta : INT <<FK>>
+    id_receta : INT <<FK>>
   * estado_lote : VARCHAR(20)
+  * fecha_creacion : DATETIME
 }
 entity batches {
   * id_batch : INT <<PK>>
@@ -68,58 +68,77 @@ entity batches {
   * numero_batch : INT
   * fecha_inicio : DATETIME
   * fecha_fin : DATETIME
-  <<UQ (id_lote, numero_batch)>>
 }
 entity inspecciones {
   * id_inspeccion : INT <<PK>>
   --
   * id_batch : INT <<FK>>
-  id_operador : INT <<FK>>
+    id_operador : INT <<FK>>
   * nombre_carpeta : VARCHAR(60) <<UQ>>
   * numero_trigger : INT
   * fecha_hora : DATETIME
   * angulo : DOUBLE
+    confianza_angulo : DOUBLE
+    confianza_salida : DOUBLE
+    total_frames : INT
   * estado : VARCHAR(20)
-  metricas_json : LONGTEXT (JSON)
-  ruta_evidencia : VARCHAR(255)
+    observacion : VARCHAR(500)
+    metricas_json : LONGTEXT (JSON)
+    ruta_evidencia : VARCHAR(255)
 }
 entity alarmas_eventos {
   * id_alarma : INT <<PK>>
   --
   * id_lote : INT <<FK>>
-  id_batch : INT <<FK>>
-  id_inspeccion : INT <<FK>>
-  id_operador : INT <<FK>>
-  reconocida_por : INT <<FK>>
+    id_batch : INT <<FK>>
+    id_inspeccion : INT <<FK>>
+    id_operador : INT <<FK>>
+    reconocida_por : INT <<FK>>
   * tipo_alarma : VARCHAR(50)
-  angulo : DOUBLE
+    descripcion : VARCHAR(300)
+    angulo : DOUBLE
   * fecha_hora : DATETIME
-  fecha_reconocimiento : DATETIME
+    fecha_reconocimiento : DATETIME
+    comentario : VARCHAR(300)
 }
 entity log_auditoria {
   * id_log : INT <<PK>>
   --
-  id_usuario : INT <<FK>>
+    id_usuario : INT <<FK>>
   * accion : VARCHAR(50)
   * entidad_afectada : VARCHAR(50)
+    id_entidad_afectada : INT
   * fecha_hora : DATETIME
-  ip_origen : VARCHAR(45)
+    detalle : TEXT
+    ip_origen : VARCHAR(45)
 }
 entity configuracion_alarma {
   * id_config : INT <<PK>>
   --
   * nombre : VARCHAR(50) <<UQ>>
   * umbral_rechazos_consecutivos : INT
-  actualizado_por : INT <<FK>>
+  * activa : TINYINT
+    actualizado_por : INT <<FK>>
 }
-roles ||--o{ usuarios
-recetas |o--o{ lotes
-lotes ||--|{ batches
-batches ||--|{ inspecciones
-inspecciones ||--o{ alarmas_eventos
-lotes ||--o{ alarmas_eventos
-usuarios |o--o{ inspecciones
-usuarios |o--o{ alarmas_eventos
-usuarios |o--o{ log_auditoria
-usuarios |o--o{ configuracion_alarma
+
+roles ||--o{ usuarios : "tiene"
+recetas |o--o{ lotes : "receta del día"
+lotes ||--|{ batches : "contiene (CASCADE)"
+batches ||--|{ inspecciones : "agrupa"
+inspecciones |o--o{ alarmas_eventos : "origina"
+lotes ||--o{ alarmas_eventos : "pertenece a"
+batches |o--o{ alarmas_eventos : "ocurre en"
+usuarios |o--o{ inspecciones : "opera"
+usuarios |o--o{ alarmas_eventos : "opera y reconoce"
+usuarios |o--o{ log_auditoria : "genera"
+usuarios |o--o{ configuracion_alarma : "actualiza"
+
+note bottom of inspecciones
+  Índices: PK(id_inspeccion) · UQ(nombre_carpeta)
+  (id_batch, fecha_hora) · (fecha_hora)
+  (estado, fecha_hora) · (fecha_hora, estado, angulo) [cobertura]
+end note
+note bottom of log_auditoria
+  Índices: PK · (fecha_hora) · (id_usuario, fecha_hora) · (accion, fecha_hora)
+end note
 @enduml

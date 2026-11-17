@@ -81,7 +81,11 @@ def listar_inspecciones(
     El Operador solo ve las últimas 8 horas; los demás roles pueden filtrar por fechas."""
     if estado is not None and estado not in C.ESTADOS_VALIDOS:
         raise HTTPException(status_code=422, detail="Estado inválido")
-    q = _cargar(db).join(Batch).join(Lote)
+    q = _cargar(db)
+    if codigo_lote or nombre_receta:
+        # Solo se une con batches/lotes si el filtro lo necesita: el JOIN innecesario hacía que
+        # el historial sin filtros tardara ~5 s con 1 M de filas (ver Modelo_de_datos_ES3, sección 7).
+        q = q.join(Batch).join(Lote)
     if current_user.rol.nombre_rol == C.ROL_OPERADOR:
         # Vista por rol: el Operador solo ve el turno actual (últimas 8 h).
         q = q.filter(Inspeccion.fecha_hora >= ahora_local() - timedelta(hours=8))

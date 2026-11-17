@@ -1,0 +1,378 @@
+{
+ "Q05 Dashboard: totales por estado (30 d)": {
+  "ms": 75.02,
+  "filas_leidas": 42160,
+  "indices": [
+   "i:ix_insp_fecha"
+  ],
+  "extra": [
+   "Using index condition; Using temporary; Using filesort"
+  ],
+  "tipo": [
+   "range"
+  ]
+ },
+ "Q06 Dashboard: ángulo promedio diario (90 d)": {
+  "ms": 403.49,
+  "filas_leidas": 992800,
+  "indices": [
+   "i:None"
+  ],
+  "extra": [
+   "Using where; Using temporary; Using filesort"
+  ],
+  "tipo": [
+   "ALL"
+  ]
+ },
+ "Q07 Dashboard: producción por receta (30 d)": {
+  "ms": 129.09,
+  "filas_leidas": 590,
+  "indices": [
+   "r:uq_recetas_nombre",
+   "l:fk_lotes_receta",
+   "b:uq_lote_numero_batch",
+   "i:ix_insp_batch"
+  ],
+  "extra": [
+   "Using index",
+   "Using index",
+   "Using index",
+   "Using where; Using index"
+  ],
+  "tipo": [
+   "index",
+   "ref",
+   "ref",
+   "ref"
+  ]
+ },
+ "Q08 Alarmas: listado de pendientes": {
+  "ms": 2.53,
+  "filas_leidas": 176,
+  "indices": [
+   "a:fk_alarma_reconoce",
+   "l:PRIMARY"
+  ],
+  "extra": [
+   "Using index condition; Using where; Using filesort",
+   ""
+  ],
+  "tipo": [
+   "ref",
+   "eq_ref"
+  ]
+ },
+ "Q09 Alarmas: contador de pendientes": {
+  "ms": 0.11,
+  "filas_leidas": 175,
+  "indices": [
+   "a:fk_alarma_reconoce"
+  ],
+  "extra": [
+   "Using where; Using index"
+  ],
+  "tipo": [
+   "ref"
+  ]
+ },
+ "Q10 Auditoría: por usuario": {
+  "ms": 5.18,
+  "filas_leidas": 2573,
+  "indices": [
+   "log_auditoria:ix_log_fecha"
+  ],
+  "extra": [
+   "Using where"
+  ],
+  "tipo": [
+   "index"
+  ]
+ },
+ "Q11 Auditoría: acción + rango 30 d": {
+  "ms": 4.26,
+  "filas_leidas": 1937,
+  "indices": [
+   "log_auditoria:ix_log_fecha"
+  ],
+  "extra": [
+   "Using where"
+  ],
+  "tipo": [
+   "range"
+  ]
+ },
+ "Q12 Ingesta: idempotencia por carpeta": {
+  "ms": 0.18,
+  "filas_leidas": 0,
+  "indices": [
+   "inspecciones:uq_insp_carpeta"
+  ],
+  "extra": [
+   ""
+  ],
+  "tipo": [
+   "const"
+  ]
+ },
+ "Q13 Ingesta: racha de rechazos del batch": {
+  "ms": 0.11,
+  "filas_leidas": 4,
+  "indices": [
+   "inspecciones:ix_insp_batch"
+  ],
+  "extra": [
+   "Using where"
+  ],
+  "tipo": [
+   "ref"
+  ]
+ },
+ "Q14 Exportación CSV de un lote": {
+  "ms": 12.47,
+  "filas_leidas": 344,
+  "indices": [
+   "l:uq_lotes_codigo",
+   "b:uq_lote_numero_batch",
+   "i:ix_insp_batch"
+  ],
+  "extra": [
+   "Using index; Using temporary; Using filesort",
+   "Using index",
+   ""
+  ],
+  "tipo": [
+   "const",
+   "ref",
+   "ref"
+  ]
+ },
+ "H1 Historial ORM: rango 7 d + estado [actual]": {
+  "ms": 3.73,
+  "filas_leidas": 592,
+  "indices": [
+   "inspecciones:ix_insp_fecha",
+   "batches:PRIMARY",
+   "lotes:PRIMARY",
+   "batches_1:PRIMARY",
+   "lotes_1:PRIMARY",
+   "recetas_1:PRIMARY"
+  ],
+  "extra": [
+   "Using where",
+   "",
+   "Using index",
+   "",
+   "Using where",
+   "Using where"
+  ],
+  "tipo": [
+   "range",
+   "eq_ref",
+   "eq_ref",
+   "eq_ref",
+   "eq_ref",
+   "eq_ref"
+  ]
+ },
+ "H2 Historial ORM: solo estado [actual]": {
+  "ms": 2911.46,
+  "filas_leidas": 1077,
+  "indices": [
+   "lotes:uq_lotes_fecha",
+   "batches:uq_lote_numero_batch",
+   "inspecciones:ix_insp_batch",
+   "batches_1:PRIMARY",
+   "lotes_1:PRIMARY",
+   "recetas_1:PRIMARY"
+  ],
+  "extra": [
+   "Using index; Using temporary; Using filesort",
+   "Using index",
+   "Using where",
+   "",
+   "Using where",
+   "Using where"
+  ],
+  "tipo": [
+   "index",
+   "ref",
+   "ref",
+   "eq_ref",
+   "eq_ref",
+   "eq_ref"
+  ]
+ },
+ "H3 Historial ORM: por código de lote [actual]": {
+  "ms": 5.86,
+  "filas_leidas": 347,
+  "indices": [
+   "lotes:uq_lotes_codigo",
+   "batches:uq_lote_numero_batch",
+   "inspecciones:ix_insp_batch",
+   "batches_1:PRIMARY",
+   "lotes_1:PRIMARY",
+   "recetas_1:PRIMARY"
+  ],
+  "extra": [
+   "Using index; Using temporary; Using filesort",
+   "Using index",
+   "",
+   "",
+   "Using where",
+   "Using where"
+  ],
+  "tipo": [
+   "const",
+   "ref",
+   "ref",
+   "eq_ref",
+   "eq_ref",
+   "eq_ref"
+  ]
+ },
+ "H4 Historial ORM: sin filtros (primera página) [actual]": {
+  "ms": 5148.4,
+  "filas_leidas": 1077,
+  "indices": [
+   "lotes:uq_lotes_fecha",
+   "batches:uq_lote_numero_batch",
+   "inspecciones:ix_insp_batch",
+   "batches_1:PRIMARY",
+   "lotes_1:PRIMARY",
+   "recetas_1:PRIMARY"
+  ],
+  "extra": [
+   "Using index; Using temporary; Using filesort",
+   "Using index",
+   "",
+   "",
+   "Using where",
+   "Using where"
+  ],
+  "tipo": [
+   "index",
+   "ref",
+   "ref",
+   "eq_ref",
+   "eq_ref",
+   "eq_ref"
+  ]
+ },
+ "H0 Monitor ORM: última inspección [actual]": {
+  "ms": 0.45,
+  "filas_leidas": 4,
+  "indices": [
+   "inspecciones:ix_insp_fecha",
+   "batches_1:PRIMARY",
+   "lotes_1:PRIMARY",
+   "recetas_1:PRIMARY"
+  ],
+  "extra": [
+   "",
+   "",
+   "Using where",
+   "Using where"
+  ],
+  "tipo": [
+   "index",
+   "eq_ref",
+   "eq_ref",
+   "eq_ref"
+  ]
+ },
+ "H1 Historial ORM: rango 7 d + estado [propuesta]": {
+  "ms": 2.29,
+  "filas_leidas": 590,
+  "indices": [
+   "inspecciones:ix_insp_fecha",
+   "batches_1:PRIMARY",
+   "lotes_1:PRIMARY",
+   "recetas_1:PRIMARY"
+  ],
+  "extra": [
+   "Using where",
+   "",
+   "Using where",
+   "Using where"
+  ],
+  "tipo": [
+   "range",
+   "eq_ref",
+   "eq_ref",
+   "eq_ref"
+  ]
+ },
+ "H2 Historial ORM: solo estado [propuesta]": {
+  "ms": 2.27,
+  "filas_leidas": 590,
+  "indices": [
+   "inspecciones:ix_insp_fecha",
+   "batches_1:PRIMARY",
+   "lotes_1:PRIMARY",
+   "recetas_1:PRIMARY"
+  ],
+  "extra": [
+   "Using where",
+   "",
+   "Using where",
+   "Using where"
+  ],
+  "tipo": [
+   "index",
+   "eq_ref",
+   "eq_ref",
+   "eq_ref"
+  ]
+ },
+ "H3 Historial ORM: por código de lote [propuesta]": {
+  "ms": 6.68,
+  "filas_leidas": 347,
+  "indices": [
+   "lotes:uq_lotes_codigo",
+   "batches:uq_lote_numero_batch",
+   "inspecciones:ix_insp_batch",
+   "batches_1:PRIMARY",
+   "lotes_1:PRIMARY",
+   "recetas_1:PRIMARY"
+  ],
+  "extra": [
+   "Using index; Using temporary; Using filesort",
+   "Using index",
+   "",
+   "",
+   "Using where",
+   "Using where"
+  ],
+  "tipo": [
+   "const",
+   "ref",
+   "ref",
+   "eq_ref",
+   "eq_ref",
+   "eq_ref"
+  ]
+ },
+ "H4 Historial ORM: sin filtros (primera página) [propuesta]": {
+  "ms": 1.9,
+  "filas_leidas": 53,
+  "indices": [
+   "inspecciones:ix_insp_fecha",
+   "batches_1:PRIMARY",
+   "lotes_1:PRIMARY",
+   "recetas_1:PRIMARY"
+  ],
+  "extra": [
+   "",
+   "",
+   "Using where",
+   "Using where"
+  ],
+  "tipo": [
+   "index",
+   "eq_ref",
+   "eq_ref",
+   "eq_ref"
+  ]
+ }
+}
