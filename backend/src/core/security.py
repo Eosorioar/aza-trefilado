@@ -17,6 +17,18 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
 
 
+_HASH_FICTICIO: Optional[str] = None
+
+
+def hash_ficticio() -> str:
+    """Hash bcrypt de una clave descartable, con el mismo costo que los hashes reales.
+    Se usa para gastar el mismo tiempo cuando el usuario no existe (política P5)."""
+    global _HASH_FICTICIO
+    if _HASH_FICTICIO is None:
+        _HASH_FICTICIO = hash_password(uuid.uuid4().hex)
+    return _HASH_FICTICIO
+
+
 def verify_password(password: str, password_hash: str) -> bool:
     """Compara una contraseña con su hash; devuelve False si el hash es inválido."""
     try:

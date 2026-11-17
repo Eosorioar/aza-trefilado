@@ -35,6 +35,8 @@ MSG_INSPECCION_NO_ENCONTRADA = "Inspección no encontrada"
 MSG_ALARMA_NO_ENCONTRADA = "Alarma no encontrada"
 MSG_LIMITES_INVALIDOS = "limite_min debe ser menor que limite_max"
 MSG_CREDENCIALES = "Usuario o contraseña incorrectos"
+MSG_RANGO_FECHAS = "La fecha de inicio no puede ser posterior a la de fin"
+MSG_ULTIMO_ADMIN = "Debe existir al menos un administrador activo"
 
 # Entidades de auditoría
 ENT_USUARIO = "usuario"
