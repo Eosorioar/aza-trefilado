@@ -19,27 +19,69 @@ skinparam SequenceLifeLineBorderColor #2E5395
 skinparam ParticipantBackgroundColor #E6EDF8
 skinparam ActivityBackgroundColor #E6EDF8
 skinparam ActivityBorderColor #2E5395
-skinparam NodeBackgroundColor #E6EDF8
-skinparam DatabaseBackgroundColor #E6EDF8
 
-title Modelo conceptual (entidades y relaciones)
+title Modelo conceptual v3 (entidades, atributos clave y relaciones)
 hide circle
-rectangle "ROL" as R
-rectangle "USUARIO" as U
-rectangle "RECETA\n(espesor, límites)" as RE
-rectangle "LOTE\n(día de producción)" as L
-rectangle "BATCH\n(corrida continua)" as B
-rectangle "INSPECCIÓN\n(barra / Trigger)" as I
-rectangle "ALARMA" as A
-rectangle "AUDITORÍA" as AU
-rectangle "CONFIG. ALARMA" as CA
-R "1" -- "N" U : tiene
-RE "0..1" -- "N" L : receta del día
-L "1" -- "N" B : contiene
-B "1" -- "N" I : agrupa
-I "1" -- "N" A : origina
-U "0..1" -- "N" A : reconoce
-U "0..1" -- "N" AU : genera
-U "0..1" -- "N" CA : actualiza
-note bottom of I : Dato NO estructurado:\nmetricas.json + imágenes\n(carpeta RESULTADOS)
+
+entity "ROL" as R {
+  nombre del rol
+}
+entity "USUARIO" as U {
+  nombre de usuario
+  clave cifrada
+  estado y bloqueo
+}
+entity "RECETA" as RE {
+  espesor del alambrón
+  límite mínimo y máximo
+  ventana útil de frames
+}
+entity "LOTE" as L {
+  código L-AAAAMMDD
+  fecha de producción
+  estado
+}
+entity "BATCH" as B {
+  número correlativo
+  inicio y término de la corrida
+}
+entity "INSPECCIÓN" as I {
+  carpeta Trigger
+  ángulo de salida
+  estado (aprobado / rechazado / sin receta)
+}
+entity "ALARMA" as A {
+  tipo y descripción
+  fecha y hora
+  reconocimiento
+}
+entity "AUDITORÍA" as AU {
+  acción y entidad
+  fecha, hora e IP
+}
+entity "CONFIGURACIÓN DE ALARMA" as CA {
+  umbral de rechazos
+  consecutivos
+}
+
+R ||--o{ U : "tiene"
+RE |o--o{ L : "se asigna a\n(1 por día)"
+L ||--|{ B : "contiene"
+B ||--|{ I : "agrupa"
+I ||--o{ A : "origina"
+L ||--o{ A : "pertenece a"
+U |o--o{ I : "opera"
+U |o--o{ A : "reconoce"
+U |o--o{ AU : "genera"
+U |o--o{ CA : "actualiza"
+
+note bottom of I
+  **Dato no estructurado**
+  metricas.json (14 campos) + imágenes
+  de la carpeta Trigger
+end note
+note right of AU
+  Registro de solo-agregado
+  (nunca se modifica)
+end note
 @enduml

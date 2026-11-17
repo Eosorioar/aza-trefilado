@@ -26,6 +26,8 @@ services:
       - ./sql/01_crear_tablas.sql:/docker-entrypoint-initdb.d/10_crear_tablas.sql:ro
       - ./sql/02_claves_primarias.sql:/docker-entrypoint-initdb.d/20_claves_primarias.sql:ro
       - ./sql/03_claves_foraneas.sql:/docker-entrypoint-initdb.d/30_claves_foraneas.sql:ro
+      # Optimización ES3: índices medidos con EXPLAIN y reglas de integridad adicionales.
+      - ./sql/08_indices_optimizacion.sql:/docker-entrypoint-initdb.d/40_indices_optimizacion.sql:ro
       # Deja al usuario de la aplicación con mínimo privilegio (SELECT, INSERT, UPDATE, DELETE).
       - ./docker/db/90_minimo_privilegio.sh:/docker-entrypoint-initdb.d/90_minimo_privilegio.sh:ro
     healthcheck:

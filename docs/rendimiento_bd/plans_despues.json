@@ -1,0 +1,94 @@
+{
+ "Q06": [
+  {
+   "table": "i",
+   "type": "range",
+   "key": "ix_insp_cobertura",
+   "rows": "267626",
+   "Extra": "Using where; Using index; Using temporary; Using filesort"
+  }
+ ],
+ "Q10": [
+  {
+   "table": "log_auditoria",
+   "type": "range",
+   "key": "ix_log_usuario_fecha",
+   "rows": "53518",
+   "Extra": "Using where"
+  }
+ ],
+ "H4a": [
+  {
+   "table": "lotes",
+   "type": "index",
+   "key": "uq_lotes_fecha",
+   "rows": "730",
+   "Extra": "Using index; Using temporary; Using filesort"
+  },
+  {
+   "table": "batches",
+   "type": "ref",
+   "key": "uq_lote_numero_batch",
+   "rows": "2",
+   "Extra": "Using index"
+  },
+  {
+   "table": "inspecciones",
+   "type": "ref",
+   "key": "ix_insp_batch",
+   "rows": "163",
+   "Extra": ""
+  },
+  {
+   "table": "batches_1",
+   "type": "eq_ref",
+   "key": "PRIMARY",
+   "rows": "1",
+   "Extra": ""
+  },
+  {
+   "table": "lotes_1",
+   "type": "eq_ref",
+   "key": "PRIMARY",
+   "rows": "1",
+   "Extra": "Using where"
+  },
+  {
+   "table": "recetas_1",
+   "type": "eq_ref",
+   "key": "PRIMARY",
+   "rows": "1",
+   "Extra": "Using where"
+  }
+ ],
+ "H4p": [
+  {
+   "table": "inspecciones",
+   "type": "index",
+   "key": "ix_insp_fecha",
+   "rows": "50",
+   "Extra": ""
+  },
+  {
+   "table": "batches_1",
+   "type": "eq_ref",
+   "key": "PRIMARY",
+   "rows": "1",
+   "Extra": ""
+  },
+  {
+   "table": "lotes_1",
+   "type": "eq_ref",
+   "key": "PRIMARY",
+   "rows": "1",
+   "Extra": "Using where"
+  },
+  {
+   "table": "recetas_1",
+   "type": "eq_ref",
+   "key": "PRIMARY",
+   "rows": "1",
+   "Extra": "Using where"
+  }
+ ]
+}
