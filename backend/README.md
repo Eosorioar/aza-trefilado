@@ -66,7 +66,7 @@ docker run -p 8000:8000 --env-file .env aza-backend
 
 ## 4. Ejecución de pruebas
 
-El proyecto incluye 52 pruebas (unitarias e integración) que cubren cálculo
+El proyecto incluye 251 pruebas (unitarias e integración) que cubren cálculo
 de estado, motor de alarmas, autenticación, control de acceso por rol (RBAC),
 registro de inspecciones, trazabilidad de lotes, gestión de recetas/usuarios,
 exportación y auditoría (ver plan de pruebas, ES2 §8).
@@ -80,7 +80,7 @@ pip install pytest-cov
 python3 -m pytest tests/ --cov=src --cov-report=term-missing
 ```
 
-Estado actual: **52/52 pruebas exitosas, 91% de cobertura de código** (ver
+Estado actual: **251/251 pruebas exitosas, cobertura ≈ 97 %** (ver
 `evidencia_pruebas.txt` en este mismo directorio para el detalle completo).
 
 ## 5. Estructura del proyecto

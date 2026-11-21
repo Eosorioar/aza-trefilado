@@ -8,9 +8,9 @@ Aplicación web que registra, clasifica y hace trazable cada barra de alambrón 
 ## Estructura
 
 ```
-backend/     API REST (FastAPI + SQLAlchemy + MariaDB)       233 pruebas, 97 % de cobertura
-frontend/    SPA React + Vite, responsiva                     63 pruebas Vitest, 24 pruebas E2E (Playwright)
-sql/         Scripts MariaDB separados (00 a 07)
+backend/     API REST (FastAPI + SQLAlchemy + MariaDB)       251 pruebas, 97 % de cobertura
+frontend/    SPA React + Vite, responsiva                     67 pruebas Vitest, 24 pruebas E2E (Playwright)
+sql/         Scripts MariaDB separados (00 a 09)
 loadtest/    Pruebas de carga, estrés y volumen (Locust)
 scripts/     Utilidades (preparar_sonar.py, sonar_fiabilidad.py)
 docs/        Instrucciones, diagramas PlantUML, capturas y resultados
@@ -59,13 +59,13 @@ Frontend en http://localhost:5173 y API en http://localhost:8000/health. Detalle
 
 | Verificación | Resultado |
 |---|---|
-| pytest (backend) | 233 aprobadas, cobertura 97 % |
-| Vitest (frontend) | 63 aprobadas, cobertura 98,07 % |
+| pytest (backend) | 251 aprobadas, cobertura 97 % |
+| Vitest (frontend) | 67 aprobadas, cobertura 98 % |
 | Playwright (E2E) | 24 aprobadas (12 recorridos en escritorio y móvil) |
-| Locust | 0 fallos hasta 100 usuarios concurrentes; punto de quiebre entre 100 y 200 |
+| Locust | 0 fallos con 200 usuarios concurrentes tras corregir la concurrencia de la ingesta (antes: 23 fallos) |
 | ruff y bandit | sin hallazgos |
 | SonarQube (18-10-2026) | Quality Gate Passed, 0 issues abiertos (fiabilidad 44 → 0), cobertura 95,9 %, duplicación 0,0 % |
-| Usabilidad | 6 usuarios, éxito sin ayuda 92 %, SUS 77,1 (Bueno) |
+| Usabilidad | ES3: 3 personas ajenas, éxito 90 %, SUS 90,0 (ES2: 6 usuarios, SUS 77,1) |
 
 ## Videos (Google Drive)
 

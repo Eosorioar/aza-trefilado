@@ -29,8 +29,8 @@ Los comandos van SIN comillas: copielos tal cual, una linea a la vez.
 --------------------------------------------------------------------------------
  1. QUE CONTIENE EL PAQUETE
 --------------------------------------------------------------------------------
-  backend\      API REST en Python (FastAPI + SQLAlchemy). 233 pruebas automaticas.
-  frontend\     Aplicacion web React + Vite (responsiva). 62 pruebas + 24 E2E.
+  backend\      API REST en Python (FastAPI + SQLAlchemy). 251 pruebas automaticas.
+  frontend\     Aplicacion web React + Vite (responsiva). 67 pruebas + 24 E2E.
   sql\          Scripts SQL de MariaDB, separados (00 a 07).
   loadtest\     Pruebas de carga/estres/volumen (Locust).
   docs\         Diagramas UML, capturas, resultados y guias adicionales.
@@ -273,12 +273,12 @@ Arquitectura en ejecucion (3 piezas):
            pytest --cov=src --cov-report=term-missing --cov-report=xml
            ruff check src tests
            bandit -q -r src
-       Esperado: 233 passed, cobertura ~97 %, ruff y bandit sin hallazgos.
+       Esperado: 251 passed, cobertura ~97 %, ruff y bandit sin hallazgos.
        Las pruebas usan su propia base temporal; NO tocan sus datos.
 
   10.2 Frontend: componentes y cobertura                  (en C:\aza\frontend)
            npm run coverage
-       Esperado: 62 passed, cobertura ~98 %.
+       Esperado: 67 passed, cobertura ~98 %.
 
   10.3 Navegabilidad E2E (Playwright, escritorio + movil)  (en C:\aza\frontend)
            npx playwright install chromium
