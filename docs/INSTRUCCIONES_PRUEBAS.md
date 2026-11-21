@@ -10,7 +10,7 @@ pytest --cov=src --cov-report=term-missing --cov-report=xml
 ruff check src tests
 bandit -q -r src
 ```
-Esperado: `233 passed`, cobertura ≈ 97 %, ruff y bandit sin hallazgos.
+Esperado: `251 passed`, cobertura ≈ 97 %, ruff y bandit sin hallazgos.
 Contra MariaDB real (opcional): cree la BD `aza_test` y ejecute
 `set AZA_TEST_DB_URL=mysql+pymysql://aza_test:CLAVE@127.0.0.1:3306/aza_test?charset=utf8mb4 && pytest`
 
@@ -19,7 +19,7 @@ Contra MariaDB real (opcional): cree la BD `aza_test` y ejecute
 cd frontend
 npm run coverage
 ```
-Esperado: `62 passed`, cobertura ≈ 98 % (genera `coverage\lcov.info` para Sonar).
+Esperado: `67 passed`, cobertura ≈ 98 % (genera `coverage\lcov.info` para Sonar).
 
 ## C. Prueba de navegabilidad (E2E con Playwright)
 ```cmd
